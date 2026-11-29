@@ -36,20 +36,12 @@ jobs:
 
       - name: Build workspace
         run: bun run build
-        # Varlock reads the Turborepo remote cache credentials from 1Password (.env.turbo) and strips this token before running turbo.
-        # Fork PRs get no secrets and fall back to a cold local cache.
-        env:
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
 
       - name: Run type checks
         run: bun run check-types
-        env:
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
 
       - name: Run package tests
         run: bun run test
-        env:
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
 
       - name: Run integration tests
         run: bun run test:integration
@@ -81,9 +73,9 @@ jobs:
 
       - name: Run E2E tests
         run: bun run test:e2e
-        # Varlock reads STRIPE_SECRET_KEY from the E2E item in 1Password; every other e2e value is a placeholder in .env.schema.
+        # STRIPE_SECRET_KEY_TEST is a Stripe test-mode key; every other e2e value is a placeholder in .env.schema.
         env:
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY_TEST }}
 
       - name: Upload Playwright report and traces
         if: failure()
@@ -102,6 +94,8 @@ jobs:
       github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     name: Deploy
     runs-on: ubuntu-latest
+    # Secret names are shared; the environment picks the production or preview values.
+    environment: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
     permissions:
       contents: read
       pull-requests: write
@@ -148,8 +142,15 @@ jobs:
           APP_ENV: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           PULL_REQUEST: ${{ github.event.pull_request.number }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
 
       - name: Seed preview catalog
         if: github.event_name == 'pull_request'
@@ -171,4 +172,10 @@ jobs:
         working-directory: packages/infra
         env:
           APP_ENV: preview
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}

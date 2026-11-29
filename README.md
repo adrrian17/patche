@@ -33,7 +33,7 @@ bun run dev
 
 ### Remote cache
 
-Turborepo shares build, type-check, and test outputs through a self-hosted [turborepo-remote-cache-cloudflare](https://github.com/AdiRishi/turborepo-remote-cache-cloudflare) Worker at `https://turborepo-remote-cache.adrrian17.workers.dev`. Artifacts are signed. `bun run build`, `bun run check-types`, and `bun run test` load the credentials through Varlock from the `Turborepo` item in the `Patche` 1Password vault (see `.env.turbo`), so no local `.env` is needed. CI resolves them with `OP_SERVICE_ACCOUNT_TOKEN`; fork PRs run with a local cache only. Running `bun test` or `turbo` directly skips the remote cache.
+Turborepo caches build, type-check, and test outputs locally. To share them through a self-hosted [turborepo-remote-cache-cloudflare](https://github.com/AdiRishi/turborepo-remote-cache-cloudflare) Worker, export `TURBO_API`, `TURBO_TEAM`, `TURBO_TOKEN`, and `TURBO_REMOTE_CACHE_SIGNATURE_KEY` in your shell. CI does not use the remote cache.
 
 ## Database
 
@@ -104,9 +104,9 @@ Run the shadcn/ui CLI from `apps/web` when adding a block used only by the store
 
 `packages/infra/alchemy.run.ts` declares every Cloudflare resource: the web Worker, the D1 database, the media and digital R2 buckets, and the email binding. Alchemy creates and updates those resources, applies D1 migrations, builds the app with Vite, and uploads the Worker. The Worker is served from its `workers.dev` URL, which Alchemy also passes to the app as `BETTER_AUTH_URL` and `MEDIA_PUBLIC_BASE_URL`. The Worker proxies media requests.
 
-Varlock reads secrets from the root `.env.schema` and passes them to Alchemy as environment variables. `APP_ENV` defaults to `production`, which reads the Production items in 1Password. Pull request previews set `preview`, which reads the Development items. `bun run dev` sets `development` and `bun run test:e2e` sets `e2e`. Both run on local D1, R2, and email, so they use placeholders from `.env.schema` and never open 1Password.
+Varlock validates the root `.env.schema` and passes secrets to Alchemy as environment variables. `APP_ENV` defaults to `production`. Pull request previews set `preview`. `production` and `preview` read every secret from process env (GitHub Actions secrets in CI, your shell for a local deploy) and fail when one is missing. `bun run dev` sets `development` and `bun run test:e2e` sets `e2e`. Both run on local D1, R2, and email, so they use placeholders from `.env.schema` and need no setup.
 
-The one real local secret is a Stripe test-mode key. Put it once in a git-ignored `.env.local` at the repository root:
+`bun run dev` boots without any secret, using a placeholder `STRIPE_SECRET_KEY`. Checkout and the E2E suite need a real Stripe test-mode key. Put it once in a git-ignored `.env.local` at the repository root:
 
 ```bash
 STRIPE_SECRET_KEY=sk_test_...
@@ -123,9 +123,13 @@ bun run deploy       # deploys the production stage from packages/infra
 
 Deployment state lives in a Cloudflare Worker that Alchemy creates on the first deploy, so any authorized machine sees the same resources. Local development and E2E keep their state in `packages/infra/.alchemy` and need no Cloudflare credentials.
 
-GitHub Actions deploys on its own. A push to `main` deploys the `production` stage. Each pull request deploys an isolated `pr-<number>` stage, comments the Worker URL on the pull request, and destroys that stage when the pull request closes. Preview stages run with `APP_ENV=preview` and read the Development items in 1Password. Varlock loads `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from those items. Add `OP_SERVICE_ACCOUNT_TOKEN` as a repository secret so Actions can reach 1Password. Add a `CLOUDFLARE_API_TOKEN` field to the Production and Development items in the Patche vault.
+GitHub Actions deploys on its own. A push to `main` deploys the `production` stage. Each pull request deploys an isolated `pr-<number>` stage, comments the Worker URL on the pull request, and destroys that stage when the pull request closes. Preview stages run with `APP_ENV=preview`. The deploy and cleanup jobs read secrets from GitHub Environments, so the same secret names hold different values per environment:
 
-Any other stage name deploys an isolated copy of the whole stack, for example `bunx varlock run -- turbo run deploy -F @patche/infra -- --stage preview`. Remove it with `bun run destroy -- --stage preview`.
+- `production` and `preview` environments: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `BETTER_AUTH_SECRET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `STRIPE_SECRET_KEY`, and `STRIPE_WEBHOOK_SECRET`. The `preview` environment holds the former Development values.
+- `production` environment only: `CF_ACCOUNT_ID`, the same value as its `CLOUDFLARE_ACCOUNT_ID`.
+- Repository secret: `STRIPE_SECRET_KEY_TEST`, a Stripe test-mode key for the E2E job.
+
+Any other stage name deploys an isolated copy of the whole stack, for example `APP_ENV=preview bunx varlock run -- turbo run deploy -F @patche/infra -- --stage preview` with the preview secrets exported in your shell. Remove it with `bun run destroy -- --stage preview`.
 
 ## Quality checks
 

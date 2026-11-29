@@ -31,7 +31,7 @@ bunx alchemy profile edit
 
 - Treat `alchemy.run.ts` as the source of truth for provisioned resources and bindings.
 - Name the production stage explicitly when deploying production.
-- Keep secrets in Varlock's root `.env.schema` and read them here with `Config.Redacted`.
+- Keep secrets in Varlock's root `.env.schema` (process env outside local development and e2e) and read them here with `Config.Redacted`.
 
 ## Gotchas
 

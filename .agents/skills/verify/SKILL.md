@@ -15,7 +15,7 @@ The app is pinned to port `3001` (`strictPort`, and Better Auth's URL is derived
 
 The verify instance uses its own Alchemy stage (`verify`) with a fresh local D1 and R2 each launch, and `APP_ENV=e2e`, so every secret except Stripe is a placeholder from `.env.schema`. It never touches the user's `dev_*` stage data.
 
-Does not need 1Password. It needs a Stripe test-mode `STRIPE_SECRET_KEY` in the git-ignored `.env.local` or `.env.e2e.local` at the repository root. Check with `APP_ENV=e2e bunx varlock load` if launch fails on secrets, and ask the user to add the key if it is missing.
+It needs a Stripe test-mode `STRIPE_SECRET_KEY` in the git-ignored `.env.local` or `.env.e2e.local` at the repository root. Check with `APP_ENV=e2e bunx varlock load` if launch fails on secrets, and ask the user to add the key if it is missing.
 
 ## Launch
 
