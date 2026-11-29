@@ -25,15 +25,15 @@ This workspace contains the TanStack Start storefront and admin application. It 
 Run these from the repository root.
 
 ```bash
-bun run dev
-bun run build
-bun run check-types
-bun run test:integration
-bun run test:e2e
-bun run --cwd apps/web seed:storefront
+pnpm dev
+pnpm build
+pnpm check-types
+pnpm test:integration
+pnpm test:e2e
+pnpm --filter web seed:storefront
 ```
 
-`seed:storefront` needs `bun run dev` running on port `3001`. It creates demo Products from `src/lib/demo-catalog.ts` (slugs start with `demo-`) and uploads stationery images (with `picsum.photos` fallback) into local R2. Rerunning skips Products that already exist.
+`seed:storefront` needs `pnpm dev` running on port `3001`. It creates demo Products from `src/lib/demo-catalog.ts` (slugs start with `demo-`) and uploads stationery images (with `picsum.photos` fallback) into local R2. Rerunning skips Products that already exist.
 
 ## Conventions
 

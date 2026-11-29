@@ -26,7 +26,7 @@ export default defineConfig({
   },
   webServer: {
     // Dropping the e2e stage state makes Alchemy create a fresh local D1 and R2 each run.
-    command: `rm -rf ${alchemyDir}/state/patche/e2e && cd ../../packages/infra && bunx alchemy dev --stage e2e`,
+    command: `rm -rf ${alchemyDir}/state/patche/e2e && cd ../../packages/infra && vp exec alchemy dev --stage e2e`,
     env: { APP_ENV: "e2e", E2E_SEED_TOKEN: e2eSeedToken },
     // BETTER_AUTH_URL defaults to this port, so a running dev server must be stopped first.
     reuseExistingServer: false,

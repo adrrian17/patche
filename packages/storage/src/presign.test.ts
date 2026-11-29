@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vite-plus/test";
 
 import { DIGITAL_UPLOAD_EXPIRES_SECONDS } from "./limits";
 import { createPresignedUrl, r2ObjectUrl } from "./presign";

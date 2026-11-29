@@ -135,12 +135,12 @@ to increase deletion counts.
 
 Never edit source or tests while a test runner is active in the checkout.
 
-1. Run the smallest owner and sibling tests with `bun test <path-or-filter>`;
-   for Workers/D1 integration tests run `bun run test:integration`.
+1. Run the smallest owner and sibling tests with `pnpm test <path-or-filter>`;
+   for Workers/D1 integration tests run `pnpm test:integration`.
 2. For removed source greps or plan assertions, run the executable script or
    dry-run that owns the real contract.
-3. Run `bun run check` on changed paths, then `git diff --check`.
-4. Run `bun run check-types` and the full `bun test`.
+3. Run `pnpm check` on changed paths, then `git diff --check`.
+4. Run `pnpm check-types` and the full `pnpm test`.
 5. Inspect `git diff --numstat`; report production/tooling separately from
    tests and test support.
 

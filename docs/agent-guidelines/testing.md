@@ -10,8 +10,8 @@ Apply these rules when adding or changing tests.
 
 ## Mechanics
 
-- Run Bun unit tests with `bun test`.
-- Run Cloudflare Workers and D1 integration tests with `bun run test:integration`.
+- Run unit tests with `pnpm test` (Vitest through Vite+).
+- Run Cloudflare Workers and D1 integration tests with `pnpm test:integration`.
 - Put assertions inside `it()` or `test()` blocks.
 - Use promises or `async`/`await` for asynchronous tests rather than `done` callbacks.
 - Do not commit focused or disabled tests such as `.only` or `.skip`.

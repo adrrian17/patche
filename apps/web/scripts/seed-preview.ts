@@ -1,10 +1,12 @@
 // Seeds the demo catalog into a deployed PR preview, one small chunk at a time.
 // Each chunk is idempotent, so a failed chunk is simply retried.
+import { setTimeout as sleep } from "node:timers/promises";
+
 import {
   previewSeedPageLimit,
   previewSeedTokenHeader,
-} from "../src/lib/preview-seed";
-import type { PreviewSeedSummary } from "../src/lib/preview-seed";
+} from "../src/lib/preview-seed.ts";
+import type { PreviewSeedSummary } from "../src/lib/preview-seed.ts";
 
 const maxAttempts = 3;
 const retryBaseDelayMs = 1000;
@@ -49,7 +51,7 @@ async function seedChunk(offset: number): Promise<PreviewSeedSummary> {
     }
     if (attempt < maxAttempts) {
       // oxlint-disable-next-line no-await-in-loop -- see above.
-      await Bun.sleep(retryBaseDelayMs * attempt);
+      await sleep(retryBaseDelayMs * attempt);
     }
   }
   throw new Error(`Seeding chunk at offset ${offset} failed`, {

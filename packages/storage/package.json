@@ -7,15 +7,14 @@
     "./*": "./src/*.ts"
   },
   "scripts": {
-    "check-types": "tsgo --noEmit",
-    "test": "bun test"
+    "check-types": "tsgo --noEmit"
   },
   "dependencies": {
     "aws4fetch": "^1.0.20"
   },
   "devDependencies": {
     "@patche/config": "workspace:*",
-    "@types/bun": "^1.4.1",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
   }
 }

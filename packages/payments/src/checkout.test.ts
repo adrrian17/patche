@@ -1,6 +1,5 @@
-import { describe, expect, test } from "bun:test";
-
 import type Stripe from "stripe";
+import { describe, expect, test } from "vite-plus/test";
 
 import { startCheckout } from "./checkout";
 import type { CheckoutDependencies } from "./checkout";
@@ -147,7 +146,7 @@ describe("startCheckout", () => {
     expect(capturedParams?.payment_intent_data?.metadata?.reservationId).toBe(
       "reservation_1"
     );
-    expect(capturedParams?.expires_at).toBeNumber();
+    expect(capturedParams?.expires_at).toEqual(expect.any(Number));
   });
 
   test("prices each Physical and Digital line inline from the catalog values", async () => {

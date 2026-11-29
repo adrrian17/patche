@@ -1,9 +1,10 @@
-// Seeds demo Products into the running local app (`bun run dev` on :3001).
-// Rerunning skips Products that already exist, matched by their `demo-` slug.
-import { Database } from "bun:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
+// Seeds demo Products into the running local app (`pnpm dev` on :3001).
+// Rerunning skips Products that already exist, matched by their `demo-` slug.
+import { DatabaseSync } from "node:sqlite";
+import { setTimeout as sleep } from "node:timers/promises";
 
 import {
   demoCategories,
@@ -12,12 +13,12 @@ import {
   demoShippingRateAmount,
   demoVariantSku,
   slugifyDemoProduct,
-} from "../../src/lib/demo-catalog";
-import type { DemoImageKey } from "../../src/lib/demo-catalog";
+} from "../../src/lib/demo-catalog.ts";
+import type { DemoImageKey } from "../../src/lib/demo-catalog.ts";
 
 const baseURL = process.env.SEED_BASE_URL ?? "http://localhost:3001";
 const alchemyDir = path.resolve(
-  import.meta.dir,
+  import.meta.dirname,
   "../../../../packages/infra/.alchemy"
 );
 const d1Directory = path.join(
@@ -70,15 +71,15 @@ function openDevDatabase() {
     if (fileName === "metadata.sqlite" || !fileName.endsWith(".sqlite")) {
       continue;
     }
-    const db = new Database(path.join(d1Directory, fileName));
+    const db = new DatabaseSync(path.join(d1Directory, fileName));
     const hasUsers = db
-      .query(
+      .prepare(
         "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'user'"
       )
       .get();
     if (
       hasUsers &&
-      db.query("SELECT 1 FROM user WHERE email = ?").get(seedEmail)
+      db.prepare("SELECT 1 FROM user WHERE email = ?").get(seedEmail)
     ) {
       db.exec("PRAGMA busy_timeout = 5000");
       return db;
@@ -107,7 +108,7 @@ async function signInSeedAdmin() {
       link = await findVerificationLink();
       if (!link) {
         // oxlint-disable-next-line no-await-in-loop -- polling for the email file.
-        await Bun.sleep(250);
+        await sleep(250);
       }
     }
     if (!link) {
@@ -123,7 +124,7 @@ async function signInSeedAdmin() {
     throw new Error(`Seed admin sign-in failed: ${await signIn.text()}`);
   }
   const db = openDevDatabase();
-  db.query("UPDATE user SET role = 'admin' WHERE email = ?").run(seedEmail);
+  db.prepare("UPDATE user SET role = 'admin' WHERE email = ?").run(seedEmail);
   // Sign in again so the session carries the admin role.
   const adminSignIn = await authRequest(signInEndpoint, {
     email: seedEmail,
@@ -181,37 +182,38 @@ const { cookie, db } = await signInSeedAdmin();
 
 const categoryIds = new Map<string, string>();
 for (const category of demoCategories) {
-  db.query(
+  db.prepare(
     "INSERT OR IGNORE INTO category (id, name, slug) VALUES (?, ?, ?)"
   ).run(randomId(), category.name, category.slug);
   const row = db
-    .query<{ id: string }, [string]>("SELECT id FROM category WHERE slug = ?")
+    .prepare("SELECT id FROM category WHERE slug = ?")
     .get(category.slug);
   if (row) {
-    categoryIds.set(category.slug, row.id);
+    categoryIds.set(category.slug, String(row.id));
   }
 }
 
-db.query("INSERT OR IGNORE INTO store_setting (key, value) VALUES (?, ?)").run(
-  shippingRateKey,
-  demoShippingRateAmount
-);
+db.prepare(
+  "INSERT OR IGNORE INTO store_setting (key, value) VALUES (?, ?)"
+).run(shippingRateKey, demoShippingRateAmount);
 
 let created = 0;
 const now = Date.now();
 for (const [index, item] of demoProducts.entries()) {
   const slug = slugifyDemoProduct(item.name);
-  const existing = db
-    .query<{ id: string }, [string]>("SELECT id FROM product WHERE slug = ?")
+  const existingRow = db
+    .prepare("SELECT id FROM product WHERE slug = ?")
     .get(slug);
-  if (existing) {
+  if (existingRow) {
+    const existing = { id: String(existingRow.id) };
     // Resume a Product whose uploads failed on an earlier run; the first images keep their order.
-    const uploaded =
+    const uploaded = Number(
       db
-        .query<{ count: number }, [string]>(
+        .prepare(
           "SELECT COUNT(*) AS count FROM product_media WHERE product_id = ?"
         )
-        .get(existing.id)?.count ?? 0;
+        .get(existing.id)?.count ?? 0
+    );
     for (const image of item.images.slice(uploaded)) {
       // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- uploads keep their order so the first image is the main one.
       await uploadImage(cookie, existing.id, image, item.name);
@@ -221,7 +223,7 @@ for (const [index, item] of demoProducts.entries()) {
   const productId = randomId();
   // Stagger creation times so "Más recientes" has a stable order.
   const createdAt = now - (demoProducts.length - index) * 60_000;
-  db.query(
+  db.prepare(
     "INSERT INTO product (id, name, slug, description, status, category_id, created_at, updated_at) VALUES (?, ?, ?, ?, 'active', ?, ?, ?)"
   ).run(
     productId,
@@ -234,7 +236,7 @@ for (const [index, item] of demoProducts.entries()) {
   );
   for (const [variantIndex, variant] of item.variants.entries()) {
     const variantId = randomId();
-    db.query(
+    db.prepare(
       "INSERT INTO variant (id, product_id, name, sku, kind, price_amount) VALUES (?, ?, ?, ?, ?, ?)"
     ).run(
       variantId,
@@ -245,7 +247,7 @@ for (const [index, item] of demoProducts.entries()) {
       variant.price
     );
     if (variant.kind === "physical" && variant.stock) {
-      db.query(
+      db.prepare(
         "INSERT INTO stock_movement (id, variant_id, quantity, reason, note) VALUES (?, ?, ?, 'received', 'Demo')"
       ).run(randomId(), variantId, variant.stock);
     }

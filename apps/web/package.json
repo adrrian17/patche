@@ -3,13 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build",
+    "build": "vp build",
     "check-types": "tsgo --noEmit",
-    "seed:storefront": "bun scripts/seed-storefront/seed.ts",
-    "serve": "vite preview",
-    "test": "bun test src",
+    "seed:storefront": "node scripts/seed-storefront/seed.ts",
+    "serve": "vp preview",
     "test:e2e": "APP_ENV=e2e varlock run -- playwright test",
-    "test:integration": "vitest run --config vitest.config.ts"
+    "test:integration": "vp test run --config vitest.config.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
@@ -59,8 +58,8 @@
     "@vitejs/plugin-react": "^6.0.4",
     "jsdom": "^30.0.0",
     "typescript": "catalog:",
-    "vite": "^8.1.5",
-    "vitest": "^4.1.0",
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
     "web-vitals": "^6.0.1"
   }
 }

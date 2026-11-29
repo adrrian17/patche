@@ -1,7 +1,7 @@
 import type { Stripe } from "@patche/payments";
 import { processStripeEvent } from "@patche/payments";
 import { env } from "cloudflare:workers";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 
 import { releaseExpiredInventoryReservations } from "./inventory-reservations.server";
 import { createWebhookStore } from "./payments.server";
@@ -316,6 +316,7 @@ describe("Stripe webhook event store", () => {
     const fetchMock = stubLineItems();
     const store = createWebhookStore();
 
+    // oxlint-disable-next-line react-doctor/async-parallel -- the redelivery must follow the first commit
     const first = await processStripeEvent(checkoutCompletedEvent(), store);
     // oxlint-disable-next-line react-doctor/server-sequential-independent-await -- the redelivery must follow the first commit
     const second = await processStripeEvent(checkoutCompletedEvent(), store);

@@ -16,13 +16,13 @@ Tracer Bullet: prove the whole pipe with one thin working thread, then thicken o
 
 ## Essentials
 
-- Use the Bun version pinned in `package.json`. Prefer `bun install`, `bun run`, and `bunx` over npm or npx.
-- Build the workspace with `bun run build`.
-- Type-check the workspace with `bun run check-types`.
-- Check changed code with `bun run check`; apply automated fixes with `bun run fix`.
-- Run the test suite with `bun test`.
-- Run the Cloudflare and D1 integration suite with `bun run test:integration`.
-- Run the Playwright E2E suite with `bun run test:e2e`.
+- Use the Node and pnpm versions pinned in `package.json` (`engines.node`, `packageManager`). Prefer `pnpm install`, `pnpm <script>`, and `pnpm exec` over npm or npx. Vite+ (`vp`) runs the tasks, checks, and tests.
+- Build the workspace with `pnpm build`.
+- Type-check the workspace with `pnpm check-types`.
+- Check changed code with `pnpm check`; apply automated fixes with `pnpm fix`.
+- Run the test suite with `pnpm test`.
+- Run the Cloudflare and D1 integration suite with `pnpm test:integration`.
+- Run the Playwright E2E suite with `pnpm test:e2e`.
 - Read `CONTEXT.md` before changing domain terms or business rules.
 - Read the testing approach in [docs/agent-guidelines/testing.md](docs/agent-guidelines/testing.md) before writing any code, because it decides when tests come first.
 

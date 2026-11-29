@@ -1,6 +1,13 @@
 import { homeImageObjectKey } from "@patche/storage";
 import { env } from "cloudflare:workers";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  vi,
+} from "vite-plus/test";
 
 import { Route } from "@/routes/api/preview/seed";
 
@@ -97,7 +104,9 @@ async function postSeed(headers: Record<string, string>, body = "") {
   // SAFETY: the handler only reads `request`; router-supplied context fields are unused.
   const response = await handlers.POST({ request } as never);
   if (!(response instanceof Response)) {
-    throw new Error("The preview seed route did not answer with a Response");
+    throw new TypeError(
+      "The preview seed route did not answer with a Response"
+    );
   }
   return response;
 }

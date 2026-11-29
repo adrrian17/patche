@@ -16,6 +16,11 @@ const helpTopics = [
   { detail: "Procesado por Stripe", title: "Pago seguro" },
 ];
 
+// A function, not a module constant: the Worker isolate outlives the year boundary.
+function currentYear() {
+  return new Date().getFullYear();
+}
+
 export function SiteFooter() {
   return (
     <footer className="border-t border-slate-200 bg-white">
@@ -97,8 +102,7 @@ export function SiteFooter() {
         </div>
         <div className="flex flex-col items-center justify-between gap-4 border-t border-slate-200 pt-8 text-sm text-slate-500 md:flex-row">
           <p>
-            © {new Date().getFullYear()} Patche Papelería. Todos los derechos
-            reservados.
+            © {currentYear()} Patche Papelería. Todos los derechos reservados.
           </p>
         </div>
       </div>

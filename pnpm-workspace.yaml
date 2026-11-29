@@ -1,0 +1,65 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  esbuild: true
+  sharp: true
+  workerd: true
+overrides:
+  "@hono/node-server": 1.19.15
+  hono: 4.13.7
+  lodash: 4.18.0
+  srvx: 0.12.0
+  valibot: 1.4.2
+  vite@*: "catalog:"
+  workerd: 1.20261026.1
+catalog:
+  # Vite+ and its core alias move together.
+  vite-plus: 1.5.1
+  vite: npm:@voidzero-dev/vite-plus-core@1.5.1
+  zod: ^4.4.3
+  typescript: ^7.0.2
+  "@types/node": ^26.2.0
+  lucide-react: ^1.27.0
+  next-themes: ^0.4.6
+  react: ^19.2.8
+  react-dom: ^19.2.8
+  sonner: ^2.0.7
+  stripe: ^22.6.1
+  tailwindcss: ^4.3.3
+  "@libsql/client": 0.17.4
+  libsql: 0.5.29
+  better-auth: 1.7.1
+  "@types/react": ^19.2.17
+  "@types/react-dom": ^19.2.3
+
+# Unmet peers fail resolution, so a pin outside a dependency's peer range is
+# caught when the lockfile changes instead of scrolling past as a warning.
+strictPeerDependencies: true
+
+peerDependencyRules:
+  # TypeScript 7 and the Vite+ core alias are deliberate; older peer ranges predate them.
+  allowAny:
+    - typescript
+    - vite
+  allowedVersions:
+    # better-auth only lists vitest as a peer for its test utilities, which Patche does not use.
+    "better-auth>vitest": "5"
+    # Alchemy's Cloudflare runtime resolves unenv rc.25; the preset pins rc.24 exactly.
+    "@cloudflare/unenv-preset>unenv": "2.0.0-rc.25"
+    # Ultracite's ESLint plugins run inside oxlint, never under ESLint itself.
+    "ultracite>eslint": "9"
+
+# pnpm 12 links agent skills that dependencies ship into .claude/skills once
+# approved. Skills here are curated through skills-lock.json, so deny these.
+permissions:
+  "@tanstack/react-router":
+    skills: false
+  "@tanstack/react-start":
+    skills: false
+  drizzle-kit:
+    skills: false
+  ultracite:
+    skills: false
+  varlock:
+    skills: false

@@ -17,8 +17,8 @@ This workspace contains Stripe checkout and webhook domain logic. Its functions 
 Run these from the repository root.
 
 ```bash
-bun test packages/payments
-bun run check-types
+pnpm test packages/payments
+pnpm check-types
 ```
 
 ## Conventions

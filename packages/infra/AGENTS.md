@@ -16,15 +16,15 @@ This workspace defines the Alchemy stack deployed to Cloudflare. It provisions t
 Run these from the repository root.
 
 ```bash
-bun run dev
-bun run deploy
-bun run destroy -- --stage <stage>
+pnpm dev
+pnpm run deploy
+pnpm destroy --stage <stage>
 ```
 
 Connect Cloudflare once per machine from this workspace.
 
 ```bash
-bunx alchemy profile edit
+pnpm exec alchemy profile edit
 ```
 
 ## Conventions

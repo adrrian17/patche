@@ -1,44 +1,24 @@
 {
   "name": "patche",
   "private": true,
-  "workspaces": {
-    "packages": [
-      "apps/*",
-      "packages/*"
-    ],
-    "catalog": {
-      "zod": "^4.4.3",
-      "typescript": "^7.0.2",
-      "@types/node": "^26.2.0",
-      "lucide-react": "^1.27.0",
-      "next-themes": "^0.4.6",
-      "react": "^19.2.8",
-      "react-dom": "^19.2.8",
-      "sonner": "^2.0.7",
-      "stripe": "^22.6.1",
-      "tailwindcss": "^4.3.3",
-      "@libsql/client": "0.17.4",
-      "libsql": "0.5.29",
-      "better-auth": "1.7.1",
-      "@types/react": "^19.2.17",
-      "@types/react-dom": "^19.2.3"
-    }
-  },
   "type": "module",
   "scripts": {
-    "dev": "APP_ENV=development varlock run -- turbo run dev -F @patche/infra",
-    "build": "turbo run build",
-    "check-types": "turbo run check-types",
-    "test": "turbo run test",
-    "test:e2e": "turbo run test:e2e -F web",
-    "test:integration": "bun run --cwd apps/web test:integration",
-    "db:generate": "bun run --cwd packages/db db:generate",
-    "db:studio": "turbo run db:studio -F @patche/db --",
-    "deploy": "STAGE=production varlock run -- turbo run deploy -F @patche/infra -- --stage production",
-    "destroy": "varlock run -- bun run --cwd packages/infra destroy --",
-    "check": "ultracite check",
-    "fix": "ultracite fix",
-    "prepare": "lefthook install"
+    "dev": "APP_ENV=development varlock run -- vp run --filter @patche/infra dev",
+    "build": "vp run -r build",
+    "check-types": "vp run -r check-types",
+    "check": "vp check",
+    "fix": "vp check --fix",
+    "lint": "vp lint",
+    "format": "vp fmt",
+    "test": "vp test run",
+    "test:integration": "vp run --filter web test:integration",
+    "test:e2e": "vp run --filter web test:e2e",
+    "db:generate": "vp run --filter @patche/db db:generate",
+    "db:studio": "vp run --filter @patche/db db:studio",
+    "deploy": "STAGE=production varlock run -- vp run --filter @patche/infra deploy --stage production",
+    "destroy": "varlock run -- vp run --filter @patche/infra destroy",
+    "staged": "vp staged",
+    "prepare": "vp config --no-agent"
   },
   "dependencies": {
     "@patche/env": "workspace:*",
@@ -51,23 +31,16 @@
     "@typescript/native-preview": "7.0.0-dev.20260707.2",
     "eslint-plugin-github": "6.1.2",
     "eslint-plugin-sonarjs": "^4.2.0",
-    "lefthook": "^2.1.12",
-    "lint-staged": "^17.5.0",
-    "oxfmt": "^0.67.0",
-    "oxlint": "^1.81.0",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
     "oxlint-plugin-react-doctor": "^0.9.13",
-    "turbo": "^2.10.12",
     "typescript": "catalog:",
     "ultracite": "7.11.0",
-    "varlock": "^1.20.0"
+    "varlock": "^1.20.0",
+    "vite-plus": "catalog:"
   },
-  "overrides": {
-    "@hono/node-server": "1.19.15",
-    "hono": "4.13.7",
-    "lodash": "4.18.0",
-    "srvx": "0.12.0",
-    "valibot": "1.4.2",
-    "workerd": "1.20261026.1"
+  "engines": {
+    "node": "24.21.0"
   },
-  "packageManager": "bun@1.4.0"
+  "packageManager": "pnpm@12.23.0"
 }

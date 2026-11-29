@@ -39,10 +39,6 @@ yarn-error.log*
 lerna-debug.log*
 .pnpm-debug.log*
 
-# Turbo
-.turbo
-.nx
-
 # Local infrastructure state
 .alchemy
 .wrangler

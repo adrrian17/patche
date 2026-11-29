@@ -64,13 +64,13 @@ Server priced hosted Stripe Checkout with Checkout Reservations, and idempotent 
 
 ### E. Public storefront · in-progress
 
-Home, product list and detail, and a browser cart that starts hosted Checkout. Demo catalog seed for local development (`bun run --cwd apps/web seed:storefront`). Covered by the E2E purchase path. code in `apps/web/src/routes/_store/`, `apps/web/src/components/storefront/`, `apps/web/scripts/seed-storefront/`
+Home, product list and detail, and a browser cart that starts hosted Checkout. Demo catalog seed for local development (`pnpm --filter web seed:storefront`). Covered by the E2E purchase path. code in `apps/web/src/routes/_store/`, `apps/web/src/components/storefront/`, `apps/web/scripts/seed-storefront/`
 
 ## Foundations
 
 ### 1. E2E harness
 
-Playwright in `apps/web/e2e/`, running against `alchemy dev --stage e2e` with `APP_ENV=e2e` and an isolated D1 that is wiped each run. Shared helpers: password login and email verification from the local email file, admin promotion via local D1, Stripe event fetch and signing, catalog fixtures, and `storageState` per role. **Done when:** `bun run test:e2e` boots a clean app, logs in a Customer and an Admin through the setup project, and a smoke test passes with a trace kept on failure.
+Playwright in `apps/web/e2e/`, running against `alchemy dev --stage e2e` with `APP_ENV=e2e` and an isolated D1 that is wiped each run. Shared helpers: password login and email verification from the local email file, admin promotion via local D1, Stripe event fetch and signing, catalog fixtures, and `storageState` per role. **Done when:** `pnpm test:e2e` boots a clean app, logs in a Customer and an Admin through the setup project, and a smoke test passes with a trace kept on failure.
 
 - [x] `/develop e2e harness`
 

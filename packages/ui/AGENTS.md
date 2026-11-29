@@ -19,8 +19,8 @@ This workspace contains shared React primitives, hooks, design tokens, and globa
 Add shared components from the repository root.
 
 ```bash
-bunx shadcn@latest add <component> -c packages/ui
-bun run check-types
+pnpm dlx shadcn@latest add <component> -c packages/ui
+pnpm check-types
 ```
 
 ## Conventions

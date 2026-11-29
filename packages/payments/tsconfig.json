@@ -7,6 +7,6 @@
     "outDir": "dist",
     "sourceMap": true,
     "strictNullChecks": true,
-    "types": ["node", "@cloudflare/workers-types", "bun"]
+    "types": ["node", "@cloudflare/workers-types"]
   }
 }

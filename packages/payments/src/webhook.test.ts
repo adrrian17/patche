@@ -1,6 +1,5 @@
-import { describe, expect, test } from "bun:test";
-
 import { Stripe } from "stripe";
+import { describe, expect, test } from "vite-plus/test";
 
 import { createStripeClient, verifyWebhookEvent } from "./index";
 

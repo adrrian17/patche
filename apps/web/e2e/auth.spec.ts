@@ -55,7 +55,7 @@ test("signs out and loses access to the dashboard", async ({ page }) => {
     name: "Cliente Saliente",
   });
 
-  const hydration = Promise.withResolvers<undefined>();
+  const hydration = Promise.withResolvers<null>();
   await page.route("**/*", async (route) => {
     if (route.request().resourceType() === "script") {
       await hydration.promise;
@@ -68,7 +68,7 @@ test("signs out and loses access to the dashboard", async ({ page }) => {
       page.getByRole("button", { name: "Cerrar sesión" })
     ).toBeDisabled();
   } finally {
-    hydration.resolve();
+    hydration.resolve(null);
     await page.unrouteAll({ behavior: "wait" });
   }
 

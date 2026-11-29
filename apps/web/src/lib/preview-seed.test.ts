@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vite-plus/test";
 
 import {
   demoCategories,
@@ -117,10 +117,12 @@ describe("demo catalog", () => {
     ]);
     for (const key of keys) {
       const source = demoImageSources[key];
-      expect(source.primaryUrl).toStartWith("https://images.unsplash.com/");
-      expect(source.fallbackUrl).toStartWith(
-        `https://picsum.photos/seed/${key}/`
+      expect(source.primaryUrl.startsWith("https://images.unsplash.com/")).toBe(
+        true
       );
+      expect(
+        source.fallbackUrl.startsWith(`https://picsum.photos/seed/${key}/`)
+      ).toBe(true);
     }
   });
 
