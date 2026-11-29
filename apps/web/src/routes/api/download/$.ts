@@ -14,15 +14,19 @@ export const Route = createFileRoute("/api/download/$")({
     handlers: {
       GET: async ({ request }) => {
         const session = await getRequestSession(request);
+
         if (!session) {
           return new Response("Unauthorized", { status: 401 });
         }
 
         const { pathname } = new URL(request.url);
+
         if (!pathname.startsWith(downloadRoutePrefix)) {
           return new Response(null, { status: 404 });
         }
+
         let grantId: string;
+
         try {
           grantId = decodeURIComponent(
             pathname.slice(downloadRoutePrefix.length)
@@ -30,11 +34,13 @@ export const Route = createFileRoute("/api/download/$")({
         } catch {
           return new Response("Download Grant inválido", { status: 400 });
         }
+
         if (!grantId) {
           return new Response(null, { status: 404 });
         }
 
         const db = createDb();
+
         const grant = await db
           .select({
             customerId: downloadGrant.customerId,
@@ -53,14 +59,17 @@ export const Route = createFileRoute("/api/download/$")({
             )
           )
           .get();
+
         const canDownload =
           grant &&
           (grant.customerId === session.user.id || isAdminUser(session.user));
+
         if (!(canDownload && grant.fileKey)) {
           return new Response("Download no disponible", { status: 404 });
         }
 
         const object = await getDigitalBucket().get(grant.fileKey);
+
         if (!object) {
           return new Response("Archivo no encontrado", { status: 404 });
         }
@@ -76,6 +85,7 @@ export const Route = createFileRoute("/api/download/$")({
         );
         headers.set("etag", object.httpEtag);
         headers.set("x-content-type-options", "nosniff");
+
         return new Response(object.body, { headers });
       },
     },

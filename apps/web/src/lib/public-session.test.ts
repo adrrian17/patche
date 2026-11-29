@@ -1,9 +1,9 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { toPublicSession } from "./public-session";
 
-describe("toPublicSession", () => {
-  test("returns only client-safe user fields", () => {
+describe(toPublicSession, () => {
+  it("returns only client-safe user fields", () => {
     const internalSession = {
       session: {
         createdAt: new Date("2026-09-15T00:00:00.000Z"),
@@ -23,7 +23,7 @@ describe("toPublicSession", () => {
 
     const result = toPublicSession(internalSession);
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       user: {
         email: "admin@patche.mx",
         id: "user_1",
@@ -35,7 +35,7 @@ describe("toPublicSession", () => {
     expect(JSON.stringify(result)).not.toContain("203.0.113.10");
   });
 
-  test("uses the default user role when the internal role is absent", () => {
+  it("uses the default user role when the internal role is absent", () => {
     expect(
       toPublicSession({
         user: {
@@ -45,7 +45,7 @@ describe("toPublicSession", () => {
           role: null,
         },
       })
-    ).toEqual({
+    ).toStrictEqual({
       user: {
         email: "customer@patche.mx",
         id: "user_2",

@@ -28,15 +28,12 @@ import { StatusBadge } from "@/components/admin/status-badge";
 import { listAdminOrders } from "@/functions/admin-orders";
 import { formatDate, formatMoney } from "@/lib/format";
 
-export const Route = createFileRoute("/admin/orders/")({
-  component: OrdersPage,
-});
-
 function OrdersPage() {
   const orders = useQuery({
     queryFn: () => listAdminOrders(),
     queryKey: ["admin", "orders"],
   });
+
   return (
     <>
       <AdminPageHeader icon={PackageSearchIcon} title="Órdenes" />
@@ -131,3 +128,7 @@ function OrdersPage() {
     </>
   );
 }
+
+export const Route = createFileRoute("/admin/orders/")({
+  component: OrdersPage,
+});

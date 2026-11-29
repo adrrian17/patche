@@ -13,20 +13,19 @@ import { listCustomerOrders } from "@/functions/customer-orders";
 import type { CustomerOrderListEntry } from "@/functions/customer-orders";
 import { formatDay, formatMoney, formatOrderReference } from "@/lib/format";
 
-export const Route = createFileRoute("/_auth/dashboard/")({
-  head: () => ({ meta: [{ title: "Mis pedidos · Patche" }] }),
-  component: CustomerOrdersPage,
-});
-
 function itemSummary(order: CustomerOrderListEntry) {
   const [first] = order.preview;
+
   if (!first) {
     return "";
   }
+
   const others = order.lineCount - 1;
+
   if (others <= 0) {
     return first.productName;
   }
+
   return `${first.productName} y ${others} ${others === 1 ? "artículo más" : "artículos más"}`;
 }
 
@@ -89,6 +88,7 @@ function OrderRow({ order }: { order: CustomerOrderListEntry }) {
 
 function CustomerOrdersPage() {
   const { session } = Route.useRouteContext();
+
   const orders = useQuery({
     queryFn: () => listCustomerOrders(),
     queryKey: ["customer", "orders"],
@@ -177,3 +177,8 @@ function CustomerOrdersPage() {
     </div>
   );
 }
+
+export const Route = createFileRoute("/_auth/dashboard/")({
+  head: () => ({ meta: [{ title: "Mis pedidos · Patche" }] }),
+  component: CustomerOrdersPage,
+});

@@ -10,9 +10,11 @@ const encoder = new TextEncoder();
 function constantTimeEqual(left: string, right: string): boolean {
   const leftBytes = encoder.encode(left);
   const rightBytes = encoder.encode(right);
+
   if (leftBytes.byteLength !== rightBytes.byteLength) {
     return false;
   }
+
   return timingSafeEqual(leftBytes, rightBytes);
 }
 
@@ -28,12 +30,15 @@ export function isAuthorizedPreviewSeedRequest({
   if (appEnv !== "preview") {
     return false;
   }
+
   if (!expectedToken || expectedToken.length < minTokenLength) {
     return false;
   }
+
   if (!providedToken) {
     return false;
   }
+
   return constantTimeEqual(expectedToken, providedToken);
 }
 

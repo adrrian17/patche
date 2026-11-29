@@ -23,6 +23,7 @@ export function r2ObjectUrl(
     .split("/")
     .map((segment) => encodeURIComponent(segment))
     .join("/");
+
   return `https://${accountId}.r2.cloudflarestorage.com/${bucket}/${encodedKey}`;
 }
 
@@ -36,18 +37,21 @@ export async function createPresignedUrl(
     secretAccessKey: config.secretAccessKey,
     service: "s3",
   });
+
   const url = new URL(r2ObjectUrl(config.accountId, config.bucket, input.key));
   url.searchParams.set("X-Amz-Expires", String(input.expiresSeconds));
 
   const headers = new Headers();
+
   if (input.contentType) {
     headers.set("Content-Type", input.contentType);
   }
 
   const signed = await client.sign(url, {
     aws: { allHeaders: true, signQuery: true },
-    headers,
     method: input.method,
+    headers,
   });
+
   return signed.url;
 }

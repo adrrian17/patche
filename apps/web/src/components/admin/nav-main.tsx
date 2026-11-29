@@ -13,6 +13,7 @@ export function NavMain() {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
+
   return (
     <SidebarGroup>
       <SidebarGroupContent>

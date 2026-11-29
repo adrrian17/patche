@@ -10,6 +10,7 @@ const firstPng = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
   "base64"
 );
+
 const secondPng = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGN44JAAAAOEAYHRaWEwAAAAAElFTkSuQmCC",
   "base64"
@@ -41,6 +42,7 @@ async function heroSrc(page: Page) {
   await expect
     .poll(() => hero.evaluate((image: HTMLImageElement) => image.naturalWidth))
     .toBe(1);
+
   return (await hero.getAttribute("src")) ?? "";
 }
 
@@ -73,13 +75,16 @@ test("a visitor cannot upload Home images", async ({ playwright }) => {
     baseURL,
     storageState: { cookies: [], origins: [] },
   });
+
   const form = new FormData();
   form.set("slot", "hero");
   form.set("file", new Blob([firstPng], { type: "image/png" }), "hero.png");
+
   const response = await anonymous.post("/api/admin/home-images", {
     headers: { origin: baseURL },
     multipart: form,
   });
+
   expect(response.status()).toBe(403);
   await anonymous.dispose();
 });

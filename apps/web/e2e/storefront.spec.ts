@@ -13,13 +13,16 @@ test("a Customer finds a Product, fills the cart, and reaches Stripe Checkout", 
       path: testInfo.outputPath(`${step}.png`),
     });
   }
+
   const productName = `Agenda Tienda ${crypto.randomUUID().slice(0, 8)}`;
   const productId = await seedProduct(productName, "active");
+
   const variantId = await seedVariant({
     name: "Tapa dura",
     priceAmount: 32_000,
     productId,
   });
+
   await seedStock(variantId, 3);
 
   await page.goto("/");

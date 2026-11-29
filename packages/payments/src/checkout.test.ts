@@ -1,5 +1,5 @@
 import type Stripe from "stripe";
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { startCheckout } from "./checkout";
 import type { CheckoutDependencies } from "./checkout";
@@ -29,13 +29,15 @@ const inventoryDependencies = {
   | "reserveInventory"
 >;
 
-describe("startCheckout", () => {
-  test("blocks checkout when a Physical Variant has no Stock", async () => {
+describe(startCheckout, () => {
+  it("blocks checkout when a Physical Variant has no Stock", async () => {
     let sessionsCreated = 0;
+
     const dependencies: CheckoutDependencies = {
       ...inventoryDependencies,
       createSession() {
         sessionsCreated += 1;
+
         return Promise.resolve({ id: "cs_test", url: "https://checkout.test" });
       },
       getShippingRateAmount() {
@@ -68,14 +70,16 @@ describe("startCheckout", () => {
     expect(sessionsCreated).toBe(0);
   });
 
-  test("sends the primary image and adds MX shipping for Physical checkout", async () => {
+  it("sends the primary image and adds MX shipping for Physical checkout", async () => {
     let capturedParams: Stripe.Checkout.SessionCreateParams | undefined;
     let capturedOptions: Stripe.RequestOptions | undefined;
+
     const dependencies: CheckoutDependencies = {
       ...inventoryDependencies,
       createSession(params, options) {
         capturedParams = params;
         capturedOptions = options;
+
         return Promise.resolve({ id: "cs_test", url: "https://checkout.test" });
       },
       getShippingRateAmount() {
@@ -106,7 +110,7 @@ describe("startCheckout", () => {
       dependencies
     );
 
-    expect(capturedParams?.line_items).toEqual([
+    expect(capturedParams?.line_items).toStrictEqual([
       {
         metadata: {
           productName: "Cuaderno",
@@ -126,10 +130,10 @@ describe("startCheckout", () => {
         quantity: 2,
       },
     ]);
-    expect(capturedParams?.shipping_address_collection).toEqual({
+    expect(capturedParams?.shipping_address_collection).toStrictEqual({
       allowed_countries: ["MX"],
     });
-    expect(capturedParams?.shipping_options).toEqual([
+    expect(capturedParams?.shipping_options).toStrictEqual([
       {
         shipping_rate_data: {
           display_name: "Envío",
@@ -140,21 +144,29 @@ describe("startCheckout", () => {
     ]);
     expect(
       JSON.parse(String(capturedParams?.metadata?.items ?? "null"))
-    ).toEqual([{ qty: 2, variantId: "variant_1" }]);
-    expect(capturedOptions?.idempotencyKey).toBe("checkout:reservation_1");
-    expect(capturedParams?.metadata?.reservationId).toBe("reservation_1");
-    expect(capturedParams?.payment_intent_data?.metadata?.reservationId).toBe(
-      "reservation_1"
-    );
-    expect(capturedParams?.expires_at).toEqual(expect.any(Number));
+    ).toStrictEqual([{ qty: 2, variantId: "variant_1" }]);
+    expect({
+      idempotencyKey: capturedOptions?.idempotencyKey,
+      intentReservationId:
+        capturedParams?.payment_intent_data?.metadata?.reservationId,
+      expiresAt: capturedParams?.expires_at,
+      reservationId: capturedParams?.metadata?.reservationId,
+    }).toStrictEqual({
+      expiresAt: expect.any(Number),
+      idempotencyKey: "checkout:reservation_1",
+      intentReservationId: "reservation_1",
+      reservationId: "reservation_1",
+    });
   });
 
-  test("prices each Physical and Digital line inline from the catalog values", async () => {
+  it("prices each Physical and Digital line inline from the catalog values", async () => {
     let capturedParams: Stripe.Checkout.SessionCreateParams | undefined;
+
     const dependencies: CheckoutDependencies = {
       ...inventoryDependencies,
       createSession(params) {
         capturedParams = params;
+
         return Promise.resolve({ id: "cs_test", url: "https://checkout.test" });
       },
       getShippingRateAmount() {
@@ -194,7 +206,7 @@ describe("startCheckout", () => {
       dependencies
     );
 
-    expect(capturedParams?.line_items).toEqual([
+    expect(capturedParams?.line_items).toStrictEqual([
       {
         metadata: {
           productName: "Cuaderno",
@@ -224,17 +236,20 @@ describe("startCheckout", () => {
     ]);
   });
 
-  test("does not request shipping for a digital-only cart", async () => {
+  it("does not request shipping for a digital-only cart", async () => {
     let capturedParams: Stripe.Checkout.SessionCreateParams | undefined;
     let shippingRateReads = 0;
+
     const dependencies: CheckoutDependencies = {
       ...inventoryDependencies,
       createSession(params) {
         capturedParams = params;
+
         return Promise.resolve({ id: "cs_test", url: "https://checkout.test" });
       },
       getShippingRateAmount() {
         shippingRateReads += 1;
+
         return Promise.resolve(1500);
       },
       getVariants() {
@@ -265,15 +280,18 @@ describe("startCheckout", () => {
     expect(shippingRateReads).toBe(0);
   });
 
-  test("allows checkout metadata at Stripe's 500-character boundary", async () => {
+  it("allows checkout metadata at Stripe's 500-character boundary", async () => {
     let capturedParams: Stripe.Checkout.SessionCreateParams | undefined;
+
     const variantIds = Array.from({ length: 10 }, (_, index) =>
       `${index}`.padEnd(index === 0 ? 24 : 25, "a")
     );
+
     const dependencies: CheckoutDependencies = {
       ...inventoryDependencies,
       createSession(params) {
         capturedParams = params;
+
         return Promise.resolve({ id: "cs_test", url: "https://checkout.test" });
       },
       getShippingRateAmount() {
@@ -305,15 +323,18 @@ describe("startCheckout", () => {
     expect(capturedParams?.metadata?.items).toHaveLength(500);
   });
 
-  test("rejects checkout metadata over Stripe's 500-character limit", async () => {
+  it("rejects checkout metadata over Stripe's 500-character limit", async () => {
     let sessionsCreated = 0;
+
     const variantIds = Array.from({ length: 10 }, (_, index) =>
       `${index}`.padEnd(25, "a")
     );
+
     const dependencies: CheckoutDependencies = {
       ...inventoryDependencies,
       createSession() {
         sessionsCreated += 1;
+
         return Promise.resolve({ id: "cs_test", url: "https://checkout.test" });
       },
       getShippingRateAmount() {
@@ -337,9 +358,10 @@ describe("startCheckout", () => {
     expect(sessionsCreated).toBe(0);
   });
 
-  test("expires Stripe and releases Stock when reservation activation fails", async () => {
+  it("expires Stripe and releases Stock when reservation activation fails", async () => {
     const expiredSessions: string[] = [];
     const releasedReservations: string[] = [];
+
     const dependencies: CheckoutDependencies = {
       ...inventoryDependencies,
       activateInventoryReservation() {
@@ -350,6 +372,7 @@ describe("startCheckout", () => {
       },
       expireSession(sessionId) {
         expiredSessions.push(sessionId);
+
         return Promise.resolve();
       },
       getShippingRateAmount() {
@@ -369,6 +392,7 @@ describe("startCheckout", () => {
       },
       releaseInventoryReservation(reservationId) {
         releasedReservations.push(reservationId);
+
         return Promise.resolve();
       },
     };
@@ -383,21 +407,24 @@ describe("startCheckout", () => {
         dependencies
       )
     ).rejects.toThrow("D1 unavailable");
-    expect(expiredSessions).toEqual(["cs_test"]);
-    expect(releasedReservations).toEqual(["reservation_1"]);
+    expect(expiredSessions).toStrictEqual(["cs_test"]);
+    expect(releasedReservations).toStrictEqual(["reservation_1"]);
   });
 
-  test("recovers an ambiguously created Stripe Session with the same key", async () => {
+  it("recovers an ambiguously created Stripe Session with the same key", async () => {
     const idempotencyKeys: (string | undefined)[] = [];
     let attempts = 0;
+
     const dependencies: CheckoutDependencies = {
       ...inventoryDependencies,
       createSession(_params, options) {
         attempts += 1;
         idempotencyKeys.push(options.idempotencyKey);
+
         if (attempts === 1) {
           return Promise.reject(new Error("response lost"));
         }
+
         return Promise.resolve({ id: "cs_recovered", url: null });
       },
       getShippingRateAmount() {
@@ -426,15 +453,16 @@ describe("startCheckout", () => {
         },
         dependencies
       )
-    ).resolves.toEqual({ id: "cs_recovered", url: null });
-    expect(idempotencyKeys).toEqual([
+    ).resolves.toStrictEqual({ id: "cs_recovered", url: null });
+    expect(idempotencyKeys).toStrictEqual([
       "checkout:reservation_1",
       "checkout:reservation_1",
     ]);
   });
 
-  test("keeps Stock reserved when Stripe expiration cannot be confirmed", async () => {
+  it("keeps Stock reserved when Stripe expiration cannot be confirmed", async () => {
     const releasedReservations: string[] = [];
+
     const dependencies: CheckoutDependencies = {
       ...inventoryDependencies,
       activateInventoryReservation() {
@@ -463,6 +491,7 @@ describe("startCheckout", () => {
       },
       releaseInventoryReservation(reservationId) {
         releasedReservations.push(reservationId);
+
         return Promise.resolve();
       },
     };
@@ -477,6 +506,6 @@ describe("startCheckout", () => {
         dependencies
       )
     ).rejects.toThrow("D1 unavailable");
-    expect(releasedReservations).toEqual([]);
+    expect(releasedReservations).toStrictEqual([]);
   });
 });

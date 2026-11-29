@@ -42,29 +42,36 @@ interface DownloadedImage {
 }
 
 type ImageCache = Map<DemoImageKey, DownloadedImage>;
+
 type Db = ReturnType<typeof createDb>;
 
 async function fetchImage(url: string): Promise<DownloadedImage> {
   const response = await fetch(url, {
     signal: AbortSignal.timeout(downloadTimeoutMs),
   });
+
   if (!response.ok) {
     throw new Error(`HTTP ${response.status} from ${url}`);
   }
+
   const contentType = (response.headers.get("content-type") ?? "")
     .split(";")[0]
     ?.trim()
     .toLowerCase();
+
   const bytes = await response.arrayBuffer();
+
   // Reuses the admin upload rules: allowed image types and a non-empty body within the size limit.
   const invalid = validateMediaFile(
     new File([bytes], "demo-image", { type: contentType })
   );
+
   if (invalid) {
     throw new Error(
       `${url} is not a usable image (${contentType || "no content type"}, ${bytes.byteLength} bytes)`
     );
   }
+
   return { bytes, contentType: contentType ?? "" };
 }
 
@@ -73,11 +80,14 @@ async function downloadImage(
   cache: ImageCache
 ): Promise<DownloadedImage> {
   const cached = cache.get(key);
+
   if (cached) {
     return cached;
   }
+
   const { fallbackUrl, primaryUrl } = demoImageSources[key];
   let image: DownloadedImage;
+
   try {
     image = await fetchImage(primaryUrl);
   } catch (primaryError) {
@@ -90,7 +100,9 @@ async function downloadImage(
       );
     }
   }
+
   cache.set(key, image);
+
   return image;
 }
 
@@ -107,6 +119,7 @@ async function storeDemoImage<T>(
   await bucket.put(objectKey, image.bytes, {
     httpMetadata: { contentType: image.contentType },
   });
+
   return await record();
 }
 
@@ -117,6 +130,7 @@ async function seedHomeImage(
 ): Promise<"created" | "skipped"> {
   const settingKey = homeImageSettingKey(slot);
   const objectKey = homeImageObjectKey(slot, "preview");
+
   const written = await storeDemoImage(
     demoHomeImages[slot],
     objectKey,
@@ -132,6 +146,7 @@ async function seedHomeImage(
         })
         .returning({ key: storeSetting.key })
   );
+
   return written.length > 0 ? "created" : "skipped";
 }
 
@@ -143,21 +158,27 @@ async function seedHomeImages(
     .select({ key: storeSetting.key, value: storeSetting.value })
     .from(storeSetting)
     .where(inArray(storeSetting.key, homeImageSlots.map(homeImageSettingKey)));
+
   const filled = new Set<string>();
+
   for (const { key, value } of existing) {
     if (value) {
       filled.add(key);
     }
   }
+
   const result = { created: 0, skipped: 0 };
+
   for (const slot of homeImageSlots) {
     if (filled.has(homeImageSettingKey(slot))) {
       result.skipped += 1;
       continue;
     }
+
     // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- one slot at a time keeps the subrequest count low.
     result[await seedHomeImage(db, slot, cache)] += 1;
   }
+
   return result;
 }
 
@@ -174,13 +195,17 @@ async function seedVariants(
         .select({ id: variant.id, name: variant.name, sku: variant.sku })
         .from(variant)
         .where(eq(variant.productId, productId));
+
   const knownSkus = new Set(existing.map(({ sku }) => sku));
   const knownNames = new Set(existing.map(({ name }) => name));
+
   const missing = item.variants.flatMap((demoVariant, index) => {
     const sku = demoVariantSku(slug, index);
+
     if (knownSkus.has(sku) || knownNames.has(demoVariant.name)) {
       return [];
     }
+
     return [
       {
         kind: demoVariant.kind,
@@ -191,6 +216,7 @@ async function seedVariants(
       },
     ];
   });
+
   const inserted =
     missing.length === 0
       ? []
@@ -199,14 +225,17 @@ async function seedVariants(
           .values(missing)
           .onConflictDoNothing({ target: variant.sku })
           .returning({ id: variant.id, sku: variant.sku });
+
   if (inserted.length === missing.length) {
     return { existing, inserted, isNew };
   }
+
   const persisted = await db
     .select({ id: variant.id, name: variant.name, sku: variant.sku })
     .from(variant)
     .where(eq(variant.productId, productId));
-  return { existing: persisted, inserted, isNew: false };
+
+  return { existing: persisted, isNew: false, inserted };
 }
 
 async function findVariantsWithMovements(
@@ -217,6 +246,7 @@ async function findVariantsWithMovements(
     .selectDistinct({ variantId: stockMovement.variantId })
     .from(stockMovement)
     .where(inArray(stockMovement.variantId, variantIds));
+
   return new Set(rows.map(({ variantId }) => variantId));
 }
 
@@ -229,19 +259,25 @@ async function seedStock(
   const idBySku = new Map(
     [...variants.existing, ...variants.inserted].map(({ id, sku }) => [sku, id])
   );
+
   const idByName = new Map(variants.existing.map(({ id, name }) => [name, id]));
+
   const candidates = item.variants.flatMap((demoVariant, index) => {
     const id =
       idBySku.get(demoVariantSku(slug, index)) ??
       idByName.get(demoVariant.name);
+
     const stock = demoVariant.stock ?? 0;
+
     return id && demoVariant.kind === "physical" && stock > 0
       ? [{ quantity: stock, variantId: id }]
       : [];
   });
+
   if (candidates.length === 0) {
     return 0;
   }
+
   // A variant that has any movement, even a sale, is never topped up again.
   const withMovements = variants.isNew
     ? new Set<string>()
@@ -249,11 +285,14 @@ async function seedStock(
         db,
         candidates.map(({ variantId }) => variantId)
       );
+
   let created = 0;
+
   for (const candidate of candidates) {
     if (withMovements.has(candidate.variantId)) {
       continue;
     }
+
     // Atomic check-and-insert so overlapping runs cannot double-seed initial Stock.
     // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- at most 3 physical variants per product.
     const result = await db.run(
@@ -265,8 +304,10 @@ async function seedStock(
             SELECT 1 FROM stock_movement WHERE variant_id = variant.id
           )`
     );
+
     created += result.meta.changes ?? 0;
   }
+
   return created;
 }
 
@@ -278,6 +319,7 @@ async function findExistingSorts(
     .select({ sort: productMedia.sort })
     .from(productMedia)
     .where(eq(productMedia.productId, productId));
+
   return new Set(rows.map(({ sort }) => sort));
 }
 
@@ -291,23 +333,29 @@ async function seedMedia(
   const existingSorts = isNew
     ? new Set<number>()
     : await findExistingSorts(db, productId);
+
   const result = { created: 0, skipped: 0 };
+
   for (const [sort, imageKey] of item.images.entries()) {
     if (existingSorts.has(sort)) {
       result.skipped += 1;
       continue;
     }
+
     const objectKey = mediaObjectKey(productId, `preview-${sort}`);
+
     // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- uploads keep their order so the first image is the main one.
     const inserted = await storeDemoImage(imageKey, objectKey, cache, () =>
       db
         .insert(productMedia)
-        .values({ alt: item.name, productId, r2Key: objectKey, sort })
+        .values({ alt: item.name, r2Key: objectKey, productId, sort })
         .onConflictDoNothing({ target: productMedia.r2Key })
         .returning({ id: productMedia.id })
     );
+
     result[inserted.length > 0 ? "created" : "skipped"] += 1;
   }
+
   return result;
 }
 
@@ -316,9 +364,11 @@ async function findProductId(db: Db, slug: string): Promise<string> {
     .select({ id: product.id })
     .from(product)
     .where(eq(product.slug, slug));
+
   if (!row) {
     throw new Error(`Demo product ${slug} disappeared during seeding`);
   }
+
   return row.id;
 }
 
@@ -338,6 +388,7 @@ async function seedProduct(
   const { slug } = plan;
   let productId = plan.existingId;
   let isNew = false;
+
   if (!productId) {
     const [inserted] = await db
       .insert(product)
@@ -346,19 +397,22 @@ async function seedProduct(
         createdAt: plan.createdAt,
         description: item.description,
         name: item.name,
-        slug,
         status: "active",
         updatedAt: plan.createdAt,
+        slug,
       })
       .onConflictDoNothing({ target: product.slug })
       .returning({ id: product.id });
+
     isNew = inserted !== undefined;
     productId = inserted?.id ?? (await findProductId(db, slug));
   }
+
   const variants = await seedVariants(db, productId, slug, item, isNew);
   const stockMovements = await seedStock(db, item, slug, variants);
   // oxlint-disable-next-line react-doctor/server-sequential-independent-await -- one product at a time keeps the subrequest count bounded.
   const media = await seedMedia(db, productId, item, isNew, cache);
+
   return { isNew, media, stockMovements, variants: variants.inserted.length };
 }
 
@@ -368,6 +422,7 @@ export async function seedPreviewCatalog(
   const db = createDb();
   const offset = input.offset ?? 0;
   const cache: ImageCache = new Map();
+
   const summary: PreviewSeedSummary = {
     categories: { created: 0, total: demoCategories.length },
     homeImages: { created: 0, skipped: 0 },
@@ -384,6 +439,7 @@ export async function seedPreviewCatalog(
       .values([...demoCategories])
       .onConflictDoNothing({ target: category.slug })
       .returning({ slug: category.slug });
+
     summary.categories.created = createdCategories.length;
     await db
       .insert(storeSetting)
@@ -396,13 +452,17 @@ export async function seedPreviewCatalog(
     offset,
     input.limit === undefined ? undefined : offset + input.limit
   );
+
   const categoryRows = await db
     .select({ id: category.id, slug: category.slug })
     .from(category);
+
   const categoryIdBySlug = new Map(
     categoryRows.map((row) => [row.slug, row.id])
   );
+
   const slugs = slice.map((item) => slugifyDemoProduct(item.name));
+
   const existingProducts =
     slugs.length === 0
       ? []
@@ -410,28 +470,33 @@ export async function seedPreviewCatalog(
           .select({ id: product.id, slug: product.slug })
           .from(product)
           .where(inArray(product.slug, slugs));
+
   const productIdBySlug = new Map(
     existingProducts.map((row) => [row.slug, row.id])
   );
+
   const now = Date.now();
 
   for (const [index, item] of slice.entries()) {
     const slug = slugifyDemoProduct(item.name);
+
     const createdAt = new Date(
       now - (demoProducts.length - (offset + index)) * productStaggerMs
     );
+
     // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- products are seeded one at a time to stay under the subrequest limit.
     const result = await seedProduct(
       db,
       item,
       {
         categoryId: categoryIdBySlug.get(item.category) ?? null,
-        createdAt,
         existingId: productIdBySlug.get(slug),
+        createdAt,
         slug,
       },
       cache
     );
+
     summary.products.processed += 1;
     summary.products[result.isNew ? "created" : "existing"] += 1;
     summary.variants.created += result.variants;
@@ -443,5 +508,6 @@ export async function seedPreviewCatalog(
   const processedUpTo = offset + slice.length;
   summary.nextOffset =
     processedUpTo < demoProducts.length ? processedUpTo : null;
+
   return summary;
 }

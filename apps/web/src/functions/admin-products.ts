@@ -17,6 +17,7 @@ export const listAdminProducts = createServerFn({ method: "GET" })
   .handler(async () => {
     const db = createDb();
     const candidateMedia = alias(productMedia, "candidate_media");
+
     // ponytail: loads every Variant and Media row at once; paginate the list when the catalog outgrows one page.
     const [products, variants, media] = await Promise.all([
       db
@@ -64,8 +65,10 @@ export const listAdminProducts = createServerFn({ method: "GET" })
         )
         .orderBy(asc(productMedia.sort)),
     ]);
+
     const mediaBaseUrl = getMediaPublicBaseUrl();
     const mainImages = new Map<string, { alt: string; url: string }>();
+
     for (const item of media) {
       if (!mainImages.has(item.productId)) {
         mainImages.set(item.productId, {
@@ -74,15 +77,19 @@ export const listAdminProducts = createServerFn({ method: "GET" })
         });
       }
     }
+
     const variantsByProduct = new Map<string, typeof variants>();
+
     for (const item of variants) {
       const group = variantsByProduct.get(item.productId);
+
       if (group) {
         group.push(item);
       } else {
         variantsByProduct.set(item.productId, [item]);
       }
     }
+
     return products.map((item) => ({
       ...item,
       mainImage: mainImages.get(item.id) ?? null,
@@ -95,11 +102,13 @@ export const getAdminProduct = createServerFn({ method: "GET" })
   .validator(z.object({ id: idSchema }))
   .handler(async ({ data }) => {
     const db = createDb();
+
     const matchingProduct = await db
       .select()
       .from(product)
       .where(eq(product.id, data.id))
       .get();
+
     if (!matchingProduct) {
       throw new Error("Product no encontrado");
     }
@@ -116,6 +125,7 @@ export const getAdminProduct = createServerFn({ method: "GET" })
         .where(eq(productMedia.productId, data.id))
         .orderBy(asc(productMedia.sort)),
     ]);
+
     const mediaBaseUrl = getMediaPublicBaseUrl();
 
     return {

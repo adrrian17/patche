@@ -34,7 +34,9 @@ export const createDigitalUploadUrl = createServerFn({ method: "POST" })
     } catch {
       // Cleanup is retryable and must not prevent a new upload intent.
     }
+
     const db = createDb();
+
     const matchingVariant = await db
       .select({
         archivedAt: variant.archivedAt,
@@ -43,12 +45,15 @@ export const createDigitalUploadUrl = createServerFn({ method: "POST" })
       .from(variant)
       .where(eq(variant.id, data.variantId))
       .get();
+
     if (!matchingVariant) {
       throw new Error("Variant no encontrada");
     }
+
     if (matchingVariant.kind !== "digital") {
       throw new Error("Solo una Variant digital admite Digital File");
     }
+
     if (matchingVariant.archivedAt) {
       throw new Error("Variant archivada");
     }
@@ -62,21 +67,23 @@ export const createDigitalUploadUrl = createServerFn({ method: "POST" })
       expectedSize: data.size,
       expiresAt: new Date(Date.now() + DIGITAL_UPLOAD_EXPIRES_SECONDS * 1000),
       fileName: data.fileName,
-      finalKey,
       id: intentId,
-      temporaryKey,
       variantId: data.variantId,
+      finalKey,
+      temporaryKey,
     });
+
     const url = await createDigitalUploadTarget({
       contentType: data.contentType,
       id: intentId,
       temporaryKey,
     });
+
     return {
       contentType: data.contentType,
       fileName: data.fileName,
-      intentId,
       size: data.size,
+      intentId,
       url,
     };
   });

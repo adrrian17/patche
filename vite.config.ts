@@ -1,10 +1,13 @@
 import ultraciteFmt from "ultracite/oxfmt";
 import antiSlop from "ultracite/oxlint/anti-slop";
 import core from "ultracite/oxlint/core";
+import drizzle from "ultracite/oxlint/drizzle";
 import { jsPluginSettings, selectJsPlugins } from "ultracite/oxlint/js-plugins";
+import playwright from "ultracite/oxlint/playwright";
 import react from "ultracite/oxlint/react";
 import tanstack from "ultracite/oxlint/tanstack";
 import tanstackJsPlugins from "ultracite/oxlint/tanstack/js-plugins";
+import vitest from "ultracite/oxlint/vitest";
 import { defineConfig } from "vite-plus";
 
 const jsPlugins = selectJsPlugins(["github", "sonarjs", "react-doctor"]);
@@ -24,9 +27,23 @@ export default defineConfig({
     ignorePatterns: [...(ultraciteFmt.ignorePatterns ?? []), ...extraIgnores],
   },
   lint: {
-    extends: [core, react, tanstack, tanstackJsPlugins, antiSlop, jsPlugins],
+    env: core.env ?? {},
+    extends: [
+      core,
+      react,
+      tanstack,
+      drizzle,
+      playwright,
+      vitest,
+      tanstackJsPlugins,
+      antiSlop,
+      jsPlugins,
+    ],
     ignorePatterns: [...(core.ignorePatterns ?? []), ...extraIgnores],
     jsPlugins: jsPlugins.jsPlugins,
+    options: {
+      reportUnusedDisableDirectives: "error",
+    },
     overrides: [
       {
         files: [
@@ -57,6 +74,14 @@ export default defineConfig({
           "func-style": "off",
           "github/filenames-match-regex": "off",
           "sonarjs/function-name": "off",
+        },
+      },
+      {
+        // Playwright discovers `*.spec.ts` by default; the vitest suites use `*.test.ts`.
+        files: ["apps/web/e2e/**/*.spec.ts"],
+        plugins: ["vitest"],
+        rules: {
+          "vitest/consistent-test-filename": "off",
         },
       },
       {

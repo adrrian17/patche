@@ -118,13 +118,16 @@ export const listStoreProducts = createServerFn({ method: "GET" })
   .handler(async ({ data }): Promise<StoreProductCard[]> => {
     const db = createDb();
     const productFilters: SQL[] = [eq(product.status, "active")];
+
     if (data.category) {
       productFilters.push(eq(category.slug, data.category));
     }
+
     if (data.q) {
       const pattern = `%${data.q.replaceAll(/[\\%_]/gu, "\\$&")}%`;
       productFilters.push(sql`${product.name} LIKE ${pattern} ESCAPE '\\'`);
     }
+
     // ponytail: loads the whole active catalog per request; paginate in SQL when it outgrows one page.
     const [products, variants, media] = await Promise.all([
       db
@@ -154,6 +157,7 @@ export const listStoreProducts = createServerFn({ method: "GET" })
 
     const mediaBaseUrl = getMediaPublicBaseUrl();
     const images = new Map<string, StoreImage>();
+
     for (const item of media) {
       if (!images.has(item.productId)) {
         images.set(item.productId, {
@@ -162,9 +166,12 @@ export const listStoreProducts = createServerFn({ method: "GET" })
         });
       }
     }
+
     const variantsByProduct = new Map<string, typeof variants>();
+
     for (const row of variants) {
       const group = variantsByProduct.get(row.productId);
+
       if (group) {
         group.push(row);
       } else {
@@ -175,32 +182,38 @@ export const listStoreProducts = createServerFn({ method: "GET" })
     const cards = products.flatMap((row) => {
       const productVariants = variantsByProduct.get(row.id) ?? [];
       const [cheapest] = productVariants;
+
       if (!cheapest || row.slug === data.excludeSlug) {
         return [];
       }
+
       const kinds = [...new Set(productVariants.map(({ kind }) => kind))];
+
       if (data.kind && !kinds.includes(data.kind)) {
         return [];
       }
+
       const storeVariants = productVariants.map(toStoreVariant);
       // Only warn when even the best-stocked physical Variant is nearly gone.
       let largest: number | null = null;
+
       for (const { kind, maxQuantity } of storeVariants) {
         if (kind === "physical" && maxQuantity > 0) {
           largest =
             largest === null ? maxQuantity : Math.max(largest, maxQuantity);
         }
       }
+
       return [
         {
           card: {
+            kinds,
             category: row.category,
             fromPrice: cheapest.priceAmount,
             hasPriceRange: productVariants.some(
               ({ priceAmount }) => priceAmount !== cheapest.priceAmount
             ),
             image: images.get(row.id) ?? null,
-            kinds,
             lowStock:
               largest !== null && largest <= lowStockLimit ? largest : null,
             name: row.name,
@@ -226,8 +239,9 @@ export const listStoreProducts = createServerFn({ method: "GET" })
       CatalogSort,
       (a: (typeof cards)[number], b: (typeof cards)[number]) => number
     >;
-    // oxlint-disable-next-line unicorn/no-array-sort -- cards is a local array and the lib target predates toSorted.
+
     cards.sort(comparators[data.sort]);
+
     return cards.slice(0, data.limit).map(({ card }) => card);
   });
 
@@ -247,6 +261,7 @@ export const getStoreProduct = createServerFn({ method: "GET" })
   .validator(z.object({ slug: z.string().min(1).max(200) }))
   .handler(async ({ data }) => {
     const db = createDb();
+
     const found = await db
       .select({
         categoryName: category.name,
@@ -260,6 +275,7 @@ export const getStoreProduct = createServerFn({ method: "GET" })
       .leftJoin(category, eq(product.categoryId, category.id))
       .where(and(eq(product.slug, data.slug), eq(product.status, "active")))
       .get();
+
     if (!found) {
       return null;
     }
@@ -272,16 +288,20 @@ export const getStoreProduct = createServerFn({ method: "GET" })
         .where(eq(productMedia.productId, found.id))
         .orderBy(asc(productMedia.sort), asc(productMedia.id)),
     ]);
+
     const [firstVariant, ...otherVariants] = variants.map(toStoreVariant);
+
     if (!firstVariant) {
       return null;
     }
+
     const storeVariants: [StoreVariant, ...StoreVariant[]] = [
       firstVariant,
       ...otherVariants,
     ];
 
     const mediaBaseUrl = getMediaPublicBaseUrl();
+
     return {
       category:
         found.categoryName && found.categorySlug
@@ -315,6 +335,7 @@ export const getCartDetails = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const db = createDb();
+
     if (data.variantIds.length === 0) {
       return { lines: [], shippingRateAmount: 0 };
     }
@@ -350,6 +371,7 @@ export const getCartDetails = createServerFn({ method: "POST" })
     ]);
 
     const productIds = [...new Set(variants.map((row) => row.productId))];
+
     const media =
       productIds.length === 0
         ? []
@@ -362,8 +384,10 @@ export const getCartDetails = createServerFn({ method: "POST" })
             .from(productMedia)
             .where(inArray(productMedia.productId, productIds))
             .orderBy(asc(productMedia.sort), asc(productMedia.id));
+
     const mediaBaseUrl = getMediaPublicBaseUrl();
     const images = new Map<string, StoreImage>();
+
     for (const item of media) {
       if (!images.has(item.productId)) {
         images.set(item.productId, {

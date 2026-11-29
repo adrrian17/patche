@@ -3,12 +3,13 @@ import { defineConfig, devices } from "@playwright/test";
 import { alchemyDir, baseURL } from "./e2e/support/env";
 
 const e2eSeedToken = process.env.E2E_SEED_TOKEN || crypto.randomUUID();
+
 process.env.E2E_SEED_TOKEN = e2eSeedToken;
 
 export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   projects: [
-    { name: "setup", testMatch: /.*\.setup\.ts/u },
+    { name: "setup", testMatch: /\.setup\.ts/u },
     {
       dependencies: ["setup"],
       name: "chromium",

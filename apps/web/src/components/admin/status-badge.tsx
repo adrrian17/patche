@@ -25,6 +25,7 @@ export function StatusBadge({
 }) {
   let variant: "default" | "destructive" | "secondary" = "secondary";
   let colorClassName = "";
+
   if (status === "failed" || status === "canceled") {
     variant = "destructive";
   } else if (
@@ -37,6 +38,7 @@ export function StatusBadge({
     colorClassName =
       "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200";
   }
+
   return (
     <Badge className={cn(colorClassName, className)} variant={variant}>
       {labels.get(status) ?? status}

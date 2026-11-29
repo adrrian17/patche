@@ -10,16 +10,18 @@ async function readPatcheMigrations() {
     import.meta.dirname,
     "../../packages/db/src/migrations"
   );
+
   const entries = await readdir(migrationsPath, { withFileTypes: true });
   const directories = entries.filter((entry) => entry.isDirectory());
   // Migration order is significant; this array is local and safe to mutate.
-  // oxlint-disable-next-line unicorn/no-array-sort
   directories.sort((left, right) => left.name.localeCompare(right.name));
+
   const migrations = await Promise.all(
     directories.map(async (directory) => {
       const [migration] = await readD1Migrations(
         path.join(migrationsPath, directory.name)
       );
+
       return migration
         ? { ...migration, name: `${directory.name}.sql` }
         : undefined;

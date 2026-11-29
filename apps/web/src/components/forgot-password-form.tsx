@@ -15,11 +15,13 @@ export function ForgotPasswordForm({ onBack }: { onBack: () => void }) {
     const email = String(new FormData(event.currentTarget).get("email"));
     setPending(true);
     setError(null);
+
     try {
       const { error: authError } = await authClient.requestPasswordReset({
         email: email.trim().toLowerCase(),
         redirectTo: new URL("/reset-password", window.location.origin).href,
       });
+
       if (authError) {
         setError("No pudimos enviar el correo. Inténtalo de nuevo más tarde.");
       } else {
@@ -28,6 +30,7 @@ export function ForgotPasswordForm({ onBack }: { onBack: () => void }) {
     } catch {
       setError("No pudimos enviar el correo. Inténtalo de nuevo.");
     }
+
     setPending(false);
   }
 

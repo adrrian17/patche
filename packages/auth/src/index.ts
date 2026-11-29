@@ -29,12 +29,13 @@ export function createAuth() {
           purpose: "reset-password",
           url,
         });
+
         await env.AUTH_EMAIL.send({
           from: "noreply@adrianayala.mx",
-          html,
           subject: "Restablece tu contraseña de Patche",
-          text,
           to: user.email,
+          html,
+          text,
         });
       },
     },
@@ -50,12 +51,13 @@ export function createAuth() {
           purpose: "verify-email",
           url,
         });
+
         await env.AUTH_EMAIL.send({
           from: "noreply@adrianayala.mx",
-          html,
           subject: "Verifica tu correo en Patche",
-          text,
           to: user.email,
+          html,
+          text,
         });
       },
     },

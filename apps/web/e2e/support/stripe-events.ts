@@ -11,10 +11,12 @@ export async function postSignedEvent(
   event: Stripe.Event
 ) {
   const payload = JSON.stringify(event);
+
   const signature = await stripe.webhooks.generateTestHeaderStringAsync({
     payload,
     secret: process.env.STRIPE_WEBHOOK_SECRET ?? "",
   });
+
   return await request.post("/api/stripe/webhook", {
     data: payload,
     headers: {
@@ -30,6 +32,7 @@ export async function findStripeEvent(
   objectId: string
 ) {
   const events = await stripe.events.list({ limit: 20, type });
+
   return events.data.find(({ data: { object } }) =>
     [
       "id" in object ? object.id : undefined,

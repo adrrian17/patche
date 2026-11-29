@@ -12,6 +12,7 @@ export const Route = createFileRoute("/auth/continue")({
     if (search.error) {
       throw redirect({ to: "/login", search: { error: search.error } });
     }
+
     const session = await getUser();
 
     if (!session) {
@@ -21,6 +22,7 @@ export const Route = createFileRoute("/auth/continue")({
     if (session.user.role === "admin") {
       throw redirect({ to: "/admin" });
     }
+
     throw redirect({ to: search.next ?? "/dashboard" });
   },
 });

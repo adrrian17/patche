@@ -106,7 +106,9 @@ function stubLineItems(names?: { productName?: string; variantName?: string }) {
       )
     )
   );
+
   vi.stubGlobal("fetch", fetchMock);
+
   return fetchMock;
 }
 
@@ -175,6 +177,7 @@ describe("Stripe webhook inventory reservation", () => {
     [paymentFailedType, paymentFailedEvent],
   ])("%s releases its Checkout Reservation", async (_eventType, event) => {
     await seedCheckoutReservation();
+
     if (_eventType === paymentFailedType) {
       vi.stubGlobal(
         "fetch",
@@ -218,7 +221,7 @@ describe("Stripe webhook inventory reservation", () => {
       checkoutCompletedEvent(),
       createWebhookStore()
     );
-    // oxlint-disable-next-line react-doctor/server-sequential-independent-await -- cleanup must run after the webhook transaction commits
+
     await releaseExpiredInventoryReservations(new Date(expiresAt + 1));
 
     const [reservation, movement, releasedMovement] = await Promise.all([
@@ -265,6 +268,7 @@ describe("Stripe webhook inventory reservation", () => {
     ]);
 
     await processStripeEvent(checkoutCompletedEvent(), createWebhookStore());
+
     const orderItem = await env.DB.prepare(
       `SELECT product_name AS productName, variant_name AS variantName,
         unit_amount AS unitAmount FROM order_item WHERE variant_id = ?`
@@ -290,6 +294,7 @@ describe("Stripe webhook inventory reservation", () => {
       stubLineItems(names);
 
       await processStripeEvent(checkoutCompletedEvent(), createWebhookStore());
+
       const orderItem = await env.DB.prepare(
         `SELECT product_name AS productName, variant_name AS variantName,
         unit_amount AS unitAmount FROM order_item WHERE variant_id = ?`
@@ -320,6 +325,7 @@ describe("Stripe webhook event store", () => {
     const first = await processStripeEvent(checkoutCompletedEvent(), store);
     // oxlint-disable-next-line react-doctor/server-sequential-independent-await -- the redelivery must follow the first commit
     const second = await processStripeEvent(checkoutCompletedEvent(), store);
+
     const [orders, events] = await Promise.all([
       env.DB.prepare(
         "SELECT COUNT(*) AS count FROM `order` WHERE stripe_checkout_session_id = ?"
@@ -345,21 +351,24 @@ describe("Stripe webhook event store", () => {
     await expect(processStripeEvent(refundedEvent(), store)).rejects.toThrow(
       "Order pendiente para Charge reembolsado"
     );
+
     const recordedEarlyRefund = await env.DB.prepare(
       "SELECT id FROM stripe_event WHERE id = ?"
     )
       .bind("evt_charge_refunded")
       .first();
-    // oxlint-disable-next-line react-doctor/server-sequential-independent-await -- Stripe delivers these in sequence
+
     await processStripeEvent(checkoutCompletedEvent(), store);
+
     const createdGrant = await env.DB.prepare(
       "SELECT revoked_at AS revokedAt FROM download_grant WHERE variant_id = ?"
     )
       .bind(variantId)
       .first<{ revokedAt: number | null }>();
+
     expect(createdGrant?.revokedAt).toBeNull();
-    // oxlint-disable-next-line react-doctor/server-sequential-independent-await -- the retry must follow the Checkout commit
     const retry = await processStripeEvent(refundedEvent(), store);
+
     // oxlint-disable-next-line react-doctor/server-sequential-independent-await -- reads must follow the retry commit
     const [paidOrder, grant] = await Promise.all([
       env.DB.prepare(

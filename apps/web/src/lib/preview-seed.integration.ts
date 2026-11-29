@@ -29,13 +29,16 @@ const homeSlots = ["hero", "washi", "pens"] as const;
 
 const allVariants = demoProducts.flatMap((item) => item.variants);
 let stockedVariantCount = 0;
+
 for (const variant of allVariants) {
   if (variant.kind === "physical" && (variant.stock ?? 0) > 0) {
     stockedVariantCount += 1;
   }
 }
+
 const totalVariants = allVariants.length;
 const totalProductImages = demoProducts.flatMap((item) => item.images).length;
+
 const distinctImageKeys = new Set([
   ...Object.values(demoHomeImages),
   ...demoProducts.flatMap((item) => item.images),
@@ -47,12 +50,15 @@ function stubFetch(mode: FetchMode = "ok") {
   const mock = vi.fn((input: RequestInfo | URL) => {
     const url = String(input);
     const isPrimary = url.startsWith("https://images.unsplash.com/");
+
     if (mode === "all-fail") {
       return Promise.resolve(new Response("nope", { status: 503 }));
     }
+
     if (isPrimary && mode === "primary-500") {
       return Promise.resolve(new Response("boom", { status: 500 }));
     }
+
     if (isPrimary && mode === "primary-not-image") {
       return Promise.resolve(
         new Response("<html></html>", {
@@ -61,6 +67,7 @@ function stubFetch(mode: FetchMode = "ok") {
         })
       );
     }
+
     return Promise.resolve(
       new Response(jpegBytes, {
         headers: { "content-type": "image/jpeg; charset=binary" },
@@ -68,7 +75,9 @@ function stubFetch(mode: FetchMode = "ok") {
       })
     );
   });
+
   vi.stubGlobal("fetch", mock);
+
   return mock;
 }
 
@@ -78,6 +87,7 @@ async function count(table: string): Promise<number> {
   ).first<{
     count: number;
   }>();
+
   return row?.count ?? 0;
 }
 
@@ -88,26 +98,32 @@ function sorted(values: string[]): string[] {
 
 async function mediaKeys(): Promise<string[]> {
   const listed = await env.MEDIA_BUCKET.list();
+
   return sorted(listed.objects.map(({ key }) => key));
 }
 
 async function postSeed(headers: Record<string, string>, body = "") {
   const handlers = Route.options.server?.handlers;
+
   if (!(handlers && "POST" in handlers && handlers.POST)) {
     throw new Error("The preview seed route has no POST handler");
   }
+
   const request = new Request("http://localhost/api/preview/seed", {
     body: body || null,
-    headers,
     method: "POST",
+    headers,
   });
+
   // SAFETY: the handler only reads `request`; router-supplied context fields are unused.
   const response = await handlers.POST({ request } as never);
+
   if (!(response instanceof Response)) {
     throw new TypeError(
       "The preview seed route did not answer with a Response"
     );
   }
+
   return response;
 }
 
@@ -140,6 +156,7 @@ async function resetState() {
     ].map((table) => env.DB.prepare(`DELETE FROM ${table}`))
   );
   const listed = await env.MEDIA_BUCKET.list();
+
   if (listed.objects.length > 0) {
     await env.MEDIA_BUCKET.delete(listed.objects.map(({ key }) => key));
   }
@@ -162,10 +179,12 @@ describe("POST /api/preview/seed", () => {
     setPreviewEnv(null, token);
     const withoutAppEnv = await postSeed(valid, body);
     setPreviewEnv("preview", token);
+
     const wrongToken = await postSeed(
       { [previewSeedTokenHeader]: "wrong-token-0123456789" },
       body
     );
+
     // oxlint-disable-next-line react-doctor/server-sequential-independent-await -- each request runs after the previous env change.
     const noToken = await postSeed({}, body);
 
@@ -192,10 +211,12 @@ describe("POST /api/preview/seed", () => {
 
   test("seeds one chunk in preview with a valid token", async () => {
     stubFetch();
+
     const response = await postSeed(
       { [previewSeedTokenHeader]: token },
       JSON.stringify({ limit: 1 })
     );
+
     expect(response.status).toBe(200);
     const summary = await response.json<{ nextOffset: number | null }>();
     expect(summary.nextOffset).toBe(1);
@@ -215,23 +236,29 @@ describe("seedPreviewCatalog", () => {
     expect(await count("variant")).toBe(totalVariants);
     expect(await count("stock_movement")).toBe(stockedVariantCount);
     expect(await count("product_media")).toBe(totalProductImages);
+
     const shipping = await env.DB.prepare(
       "SELECT value FROM store_setting WHERE key = 'shipping_rate_amount'"
     ).first<{ value: string }>();
+
     expect(shipping?.value).toBe(demoShippingRateAmount);
 
     const homeRows = await env.DB.prepare(
       "SELECT key, value FROM store_setting WHERE key LIKE 'home_image_%'"
     ).all<{ key: string; value: string }>();
+
     expect(sorted(homeRows.results.map(({ key }) => key))).toEqual(
       sorted(homeSlots.map((slot) => `home_image_${slot}`))
     );
+
     const homeObjects = await Promise.all(
       homeRows.results.map(({ value }) => env.MEDIA_BUCKET.head(value))
     );
+
     for (const object of homeObjects) {
       expect(object?.httpMetadata?.contentType).toBe("image/jpeg");
     }
+
     expect(await mediaKeys()).toHaveLength(
       homeSlots.length + totalProductImages
     );
@@ -248,12 +275,15 @@ describe("seedPreviewCatalog", () => {
     const skuRows = await env.DB.prepare(
       "SELECT v.sku AS sku, v.kind AS kind, COALESCE(SUM(m.quantity), 0) AS stock FROM variant v LEFT JOIN stock_movement m ON m.variant_id = v.id GROUP BY v.id"
     ).all<{ kind: string; sku: string; stock: number }>();
+
     const stockBySku = new Map(skuRows.results.map((row) => [row.sku, row]));
+
     for (const item of demoProducts) {
       for (const [index, variant] of item.variants.entries()) {
         const row = stockBySku.get(
           demoVariantSku(slugifyDemoProduct(item.name), index)
         );
+
         expect(row?.kind).toBe(variant.kind);
         expect(row?.stock).toBe(
           variant.kind === "physical" ? (variant.stock ?? 0) : 0
@@ -272,12 +302,12 @@ describe("seedPreviewCatalog", () => {
       expect(urls.some((url) => url.startsWith("https://picsum.photos/"))).toBe(
         true
       );
-      // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- see above.
+      // oxlint-disable-next-line no-await-in-loop -- see above.
       const mediaCount = await count("product_media");
       expect(mediaCount).toBe(demoProducts[0]?.images.length);
       const [firstKey] = demoProducts[0]?.images ?? [];
       expect(urls).toContain(demoImageSources[firstKey ?? "hero"].fallbackUrl);
-      // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- see above.
+      // oxlint-disable-next-line no-await-in-loop -- see above.
       await resetState();
     }
   });
@@ -302,6 +332,7 @@ describe("seedPreviewCatalog", () => {
       )
         .bind(adminWashi)
         .run();
+
       return new Response(jpegBytes, {
         headers: { "content-type": "image/jpeg" },
       });
@@ -310,9 +341,11 @@ describe("seedPreviewCatalog", () => {
     const summary = await seedPreviewCatalog({ limit: 1 });
 
     const previewHero = homeImageObjectKey("hero", "preview");
+
     const rows = await env.DB.prepare(
       "SELECT key, value FROM store_setting WHERE key LIKE 'home_image_%' ORDER BY key"
     ).all<{ key: string; value: string }>();
+
     expect(rows.results).toEqual([
       { key: "home_image_hero", value: previewHero },
       { key: "home_image_pens", value: adminPens },
@@ -331,19 +364,23 @@ describe("seedPreviewCatalog", () => {
     stubFetch();
     await seedPreviewCatalog();
     const keysBefore = await mediaKeys();
+
     // A sale after the first seed must not be topped up again.
     // oxlint-disable-next-line react-doctor/server-sequential-independent-await -- the sale needs the seeded movement to exist.
     const variantRow = await env.DB.prepare(
       "SELECT m.variant_id AS id, m.quantity AS quantity FROM stock_movement m JOIN variant v ON v.id = m.variant_id ORDER BY v.sku LIMIT 1"
     ).first<{ id: string; quantity: number }>();
+
     if (!variantRow) {
       throw new Error("Expected at least one seeded stock movement");
     }
+
     await env.DB.prepare(
       "INSERT INTO stock_movement (id, variant_id, quantity, reason) VALUES ('sale-1', ?, ?, 'sold')"
     )
       .bind(variantRow.id, -variantRow.quantity)
       .run();
+
     const counts = {
       media: await count("product_media"),
       movements: await count("stock_movement"),
@@ -373,12 +410,14 @@ describe("seedPreviewCatalog", () => {
     const limit = 5;
     let offset: number | null = 0;
     let calls = 0;
+
     while (offset !== null) {
       // oxlint-disable-next-line no-await-in-loop -- each chunk depends on the previous nextOffset.
       const summary = await seedPreviewCatalog({ limit, offset });
       offset = summary.nextOffset;
       calls += 1;
     }
+
     expect(calls).toBe(Math.ceil(demoProducts.length / limit));
     const keysBefore = await mediaKeys();
     expect(await count("product")).toBe(demoProducts.length);
@@ -386,6 +425,7 @@ describe("seedPreviewCatalog", () => {
 
     const fetchMock = stubFetch();
     offset = 0;
+
     while (offset !== null) {
       // oxlint-disable-next-line no-await-in-loop -- each chunk depends on the previous nextOffset.
       const summary = await seedPreviewCatalog({ limit, offset });
@@ -404,9 +444,11 @@ describe("seedPreviewCatalog", () => {
   test("resumes a product that kept only some of its images", async () => {
     stubFetch();
     const [item] = demoProducts;
+
     if (!item) {
       throw new Error("The demo catalog is empty");
     }
+
     const slug = slugifyDemoProduct(item.name);
     const keptKey = "products/partial/kept";
     await env.DB.prepare(
@@ -415,9 +457,11 @@ describe("seedPreviewCatalog", () => {
       .bind(item.name, slug)
       .run();
     const [firstVariant] = item.variants;
+
     if (!firstVariant) {
       throw new Error("The first demo product has no variants");
     }
+
     await env.DB.prepare(
       "INSERT INTO variant (id, product_id, name, sku, kind, price_amount) VALUES ('legacy-v0', 'partial', ?, 'DEMO-legacy-random', ?, ?)"
     )
@@ -434,18 +478,22 @@ describe("seedPreviewCatalog", () => {
 
     expect(summary.products).toMatchObject({ created: 0, existing: 1 });
     expect(summary.media.created).toBe(item.images.length - 1);
+
     const rows = await env.DB.prepare(
       "SELECT sort, r2_key FROM product_media WHERE product_id = 'partial' ORDER BY sort"
     ).all<{ r2_key: string; sort: number }>();
+
     expect(rows.results.map(({ sort }) => sort)).toEqual(
       item.images.map((_image, index) => index)
     );
     expect(rows.results[0]?.r2_key).toBe(keptKey);
     expect(await count("product")).toBe(1);
     expect(await count("variant")).toBe(item.variants.length);
+
     const legacyStock = await env.DB.prepare(
       "SELECT COALESCE(SUM(quantity), 0) AS stock FROM stock_movement WHERE variant_id = 'legacy-v0'"
     ).first<{ stock: number }>();
+
     expect(legacyStock?.stock).toBe(firstVariant.stock ?? 0);
   });
 
@@ -454,9 +502,11 @@ describe("seedPreviewCatalog", () => {
     const offset = 1;
     const item = demoProducts[offset];
     const firstVariant = item?.variants[0];
+
     if (!(item && firstVariant)) {
       throw new Error("The demo product has no variants");
     }
+
     const slug = slugifyDemoProduct(item.name);
     await env.DB.batch([
       env.DB.prepare(
@@ -480,11 +530,14 @@ describe("seedPreviewCatalog", () => {
   test("stays idempotent when two runs overlap concurrently", async () => {
     stubFetch();
     const chunk = demoProducts.slice(0, 2);
+
     const expectedVariants = chunk.reduce(
       (sum, item) => sum + item.variants.length,
       0
     );
+
     let expectedMovements = 0;
+
     for (const item of chunk) {
       for (const variant of item.variants) {
         if (variant.kind === "physical" && (variant.stock ?? 0) > 0) {
@@ -492,6 +545,7 @@ describe("seedPreviewCatalog", () => {
         }
       }
     }
+
     const expectedMedia = chunk.reduce(
       (sum, item) => sum + item.images.length,
       0

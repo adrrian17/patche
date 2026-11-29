@@ -1,4 +1,3 @@
-/* eslint-disable no-use-before-define */
 import {
   Button,
   Container,
@@ -39,6 +38,7 @@ export function AuthEmail({
     purpose === "verify-email"
       ? "Verifica tu correo"
       : "Restablece tu contraseña";
+
   return (
     <Html lang="es">
       <Head />
@@ -82,8 +82,8 @@ export function AuthEmail({
 
 const styles = {
   brand: {
-    color: colors.muted,
     fontFamily,
+    color: colors.muted,
     fontSize: "12px",
     margin: "24px 0",
     textAlign: "center" as const,
@@ -93,11 +93,11 @@ const styles = {
     borderRadius: "10px",
     color: "#ffffff",
     display: "inline-block",
-    fontFamily,
     fontSize: "14px",
     fontWeight: "700",
     padding: "14px 22px",
     textDecoration: "none",
+    fontFamily,
   },
   card: {
     backgroundColor: "#ffffff",
@@ -108,37 +108,37 @@ const styles = {
     padding: "40px",
   },
   copy: {
-    color: colors.text,
     fontFamily,
+    color: colors.text,
     fontSize: "15px",
     lineHeight: "24px",
     margin: "0 0 28px",
   },
   expiry: {
-    color: colors.muted,
     fontFamily,
+    color: colors.muted,
     fontSize: "12px",
     lineHeight: "18px",
     margin: "18px 0 0",
   },
   eyebrow: {
-    color: colors.teal,
     fontFamily,
+    color: colors.teal,
     fontSize: "11px",
     fontWeight: "700",
     letterSpacing: "2px",
     margin: "30px 0 10px",
   },
   fallback: {
-    color: colors.muted,
     fontFamily,
+    color: colors.muted,
     fontSize: "12px",
     lineHeight: "18px",
     margin: "0 0 8px",
   },
   footer: {
-    color: colors.muted,
     fontFamily,
+    color: colors.muted,
     fontSize: "12px",
     lineHeight: "18px",
     margin: "28px 0 0",
@@ -157,8 +157,8 @@ const styles = {
     margin: "28px 0",
   },
   title: {
-    color: colors.text,
     fontFamily,
+    color: colors.text,
     fontSize: "30px",
     fontWeight: "700",
     letterSpacing: "-0.5px",

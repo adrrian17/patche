@@ -27,6 +27,7 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       context.session.user.id,
       data.items
     );
+
     if (!session.url) {
       throw new Error("Stripe no devolvió una URL de Checkout");
     }

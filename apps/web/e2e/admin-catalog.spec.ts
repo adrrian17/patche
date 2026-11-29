@@ -18,14 +18,17 @@ test("creates catalog records, changes a price, and archives a product", async (
         .getByRole("button", { name: "Nueva categoría" })
         .click({ timeout: 2000 });
     }
+
     await expect(categoryDialog).toBeVisible({ timeout: 2000 });
   }).toPass();
   await categoryDialog.getByLabel("Nombre").fill(category);
   await categoryDialog.getByRole("button", { name: "Crear categoría" }).click();
   await expect(page.getByText("Categoría creada")).toBeVisible();
+
   const categoryName = page.getByRole("textbox", {
     name: `Nombre de ${category}`,
   });
+
   await expect(categoryName).toBeVisible();
   await page.reload();
   await expect(categoryName).toBeVisible();
@@ -39,6 +42,7 @@ test("creates catalog records, changes a price, and archives a product", async (
         .getByRole("button", { name: "Nuevo producto" })
         .click({ timeout: 2000 });
     }
+
     await expect(productDialog).toBeVisible({ timeout: 2000 });
   }).toPass();
   await productDialog.getByLabel("Nombre").fill(product);
@@ -63,6 +67,7 @@ test("creates catalog records, changes a price, and archives a product", async (
         .getByRole("button", { name: "Nueva variante" })
         .click({ timeout: 2000 });
     }
+
     await expect(variantDialog).toBeVisible({ timeout: 2000 });
   }).toPass();
   await variantDialog.getByLabel("Nombre").fill(variant);
@@ -76,6 +81,7 @@ test("creates catalog records, changes a price, and archives a product", async (
   const variantCard = page
     .locator('[data-slot="card"]')
     .filter({ has: page.getByText(variant, { exact: true }) });
+
   await variantCard.getByRole("button", { name: "Editar" }).click();
   const editDialog = page.getByRole("dialog", { name: `Editar ${variant}` });
   await editDialog.getByLabel("Precio en centavos").fill("27500");
@@ -122,6 +128,7 @@ test("records stock movements and shows the low stock warning", async ({
         .getByRole("button", { name: "Nuevo producto" })
         .click({ timeout: 2000 });
     }
+
     await expect(productDialog).toBeVisible({ timeout: 2000 });
   }).toPass();
   await productDialog.getByLabel("Nombre").fill(product);
@@ -136,6 +143,7 @@ test("records stock movements and shows the low stock warning", async ({
         .getByRole("button", { name: "Nueva variante" })
         .click({ timeout: 2000 });
     }
+
     await expect(variantDialog).toBeVisible({ timeout: 2000 });
   }).toPass();
   await variantDialog.getByLabel("Nombre").fill(variant);
@@ -149,15 +157,18 @@ test("records stock movements and shows the low stock warning", async ({
   const variantCard = page
     .locator('[data-slot="card"]')
     .filter({ has: page.getByText(variant, { exact: true }) });
+
   await variantCard.getByRole("button", { name: "Editar" }).click();
   const editDialog = page.getByRole("dialog", { name: `Editar ${variant}` });
   await editDialog.getByLabel("Umbral de stock").fill("3");
   await editDialog.getByRole("button", { name: "Guardar" }).click();
 
   await page.goto("/admin/inventory");
+
   const movementDialog = page.getByRole("dialog", {
     name: "Registrar movimiento",
   });
+
   const option = page.getByRole("option", { name: `${product} · ${variant}` });
   await expect(async () => {
     if (!(await movementDialog.isVisible())) {
@@ -165,11 +176,13 @@ test("records stock movements and shows the low stock warning", async ({
         .getByRole("button", { name: "Registrar movimiento" })
         .click({ timeout: 2000 });
     }
+
     if (!(await option.isVisible())) {
       await movementDialog
         .getByRole("combobox", { name: "Variante" })
         .click({ timeout: 2000 });
     }
+
     await expect(option).toBeVisible({ timeout: 2000 });
   }).toPass();
   await option.click();
@@ -177,10 +190,12 @@ test("records stock movements and shows the low stock warning", async ({
   await movementDialog.getByLabel("Nota").fill("Recepción E2E");
   await movementDialog.getByRole("button", { name: "Registrar" }).click();
   await expect(movementDialog).toBeHidden();
+
   const movementRow = page
     .getByRole("table")
     .getByRole("row")
     .filter({ hasText: variant });
+
   await expect(movementRow).toContainText("+1");
   await page.reload();
   await expect(movementRow).toContainText("+1");

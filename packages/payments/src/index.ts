@@ -1,7 +1,9 @@
 import { Stripe as StripeClient } from "stripe";
 
 export { startCheckout } from "./checkout";
+
 export { processStripeEvent } from "./webhook-events";
+
 export type {
   CheckoutDependencies,
   CheckoutItem,
@@ -9,11 +11,13 @@ export type {
   CheckoutVariant,
   StartCheckoutInput,
 } from "./checkout";
+
 export type {
   StripeEventResult,
   WebhookStore,
   WebhookTransaction,
 } from "./webhook-events";
+
 export type { Stripe } from "stripe";
 
 export interface WebhookVerificationInput {

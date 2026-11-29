@@ -58,6 +58,7 @@ export function ProductImage({
       </div>
     );
   }
+
   return (
     <img
       alt={image.alt}
@@ -90,6 +91,7 @@ function CardBadge({ product }: { product: StoreProductCard }) {
       <span className={cn(badgeBase, "bg-slate-900 text-white")}>Agotado</span>
     );
   }
+
   if (product.lowStock !== null) {
     return (
       <span className={cn(badgeBase, "bg-amber-100 text-amber-950")}>
@@ -99,6 +101,7 @@ function CardBadge({ product }: { product: StoreProductCard }) {
       </span>
     );
   }
+
   if (product.kinds.length > 1) {
     return (
       <span className={cn(badgeBase, "bg-white text-slate-800")}>
@@ -106,17 +109,20 @@ function CardBadge({ product }: { product: StoreProductCard }) {
       </span>
     );
   }
+
   if (product.kinds[0] === "digital") {
     return (
       <span className={cn(badgeBase, "bg-brand text-slate-900")}>Digital</span>
     );
   }
+
   return null;
 }
 
 function QuickAddButton({ product }: { product: StoreProductCard }) {
   const hydrated = useHydrated();
   const variant = product.onlyVariant;
+
   const className =
     "flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-slate-900 shadow-sm ring-1 ring-slate-200 transition-colors hover:bg-slate-900 hover:text-white hover:ring-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
@@ -124,9 +130,11 @@ function QuickAddButton({ product }: { product: StoreProductCard }) {
   if (!variant) {
     return null;
   }
+
   if (variant.maxQuantity === 0) {
     return null;
   }
+
   return (
     <button
       aria-label={`Agregar ${product.name} al carrito`}
@@ -145,11 +153,13 @@ function QuickAddButton({ product }: { product: StoreProductCard }) {
 // One quiet line under the price for Products sold in several options.
 function CardDetail({ product }: { product: StoreProductCard }) {
   let text = "";
+
   if (product.soldOut) {
     text = "Sin existencias por ahora";
   } else if (product.variantCount > 1) {
     text = `${product.variantCount} opciones`;
   }
+
   // Always one line tall so cards in a row stay aligned.
   return <p className="min-h-5 text-sm text-slate-600">{text}</p>;
 }

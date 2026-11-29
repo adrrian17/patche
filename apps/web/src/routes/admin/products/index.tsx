@@ -84,86 +84,31 @@ const newProductDefaults: NewProductValues = {
   status: "draft",
 };
 
-export const Route = createFileRoute("/admin/products/")({
-  component: ProductsPage,
-});
-
-function ProductsPage() {
-  const products = useQuery({
-    queryFn: () => listAdminProducts(),
-    queryKey: ["admin", "products"],
-  });
-  const categories = useQuery({
-    queryFn: () => listCategories(),
-    queryKey: ["admin", "categories"],
-  });
-
-  return (
-    <>
-      <AdminPageHeader
-        actions={<NewProductDialog categories={categories.data ?? []} />}
-        icon={NotebookTabsIcon}
-        title="Productos"
-      />
-      <Card className="rounded-xl shadow-sm">
-        <CardContent>
-          {products.isPending && (
-            <p className="text-muted-foreground text-sm">Cargando productos…</p>
-          )}
-          {products.isError && (
-            <div className="flex flex-col items-start gap-3">
-              <p className="text-destructive text-sm">
-                No se pudieron cargar los productos.
-              </p>
-              <Button
-                onClick={async () => await products.refetch()}
-                size="sm"
-                variant="outline"
-              >
-                Reintentar
-              </Button>
-            </div>
-          )}
-          {products.isSuccess && products.data.length > 0 && (
-            <ProductsTable products={products.data} />
-          )}
-          {products.isSuccess && products.data.length === 0 && (
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle>Aún no hay productos</EmptyTitle>
-                <EmptyDescription>
-                  Usa el botón de arriba para crear el primero.
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          )}
-        </CardContent>
-      </Card>
-    </>
-  );
-}
-
-type ProductListItem = Awaited<ReturnType<typeof listAdminProducts>>[number];
-
 function variantSummary(variants: ProductListItem["variants"]) {
   const active = variants.filter(({ archivedAt }) => !archivedAt);
+
   const count =
     active.length === 1 ? "1 variante" : `${active.length} variantes`;
+
   if (!active.length) {
     return count;
   }
+
   const prices = active.map(({ priceAmount }) => priceAmount);
   const min = Math.min(...prices);
   const max = Math.max(...prices);
+
   const range =
     min === max
       ? formatMoney(min)
       : `${formatMoney(min)} – ${formatMoney(max)}`;
+
   return `${count} · ${range}`;
 }
 
 function ProductThumbnail({ item }: { item: ProductListItem }) {
   const [viewingIndex, setViewingIndex] = useState<number | null>(null);
+
   if (!item.mainImage) {
     return (
       <div className="bg-muted text-muted-foreground flex size-12 items-center justify-center rounded-lg border">
@@ -172,10 +117,12 @@ function ProductThumbnail({ item }: { item: ProductListItem }) {
       </div>
     );
   }
+
   const image = {
     alt: item.mainImage.alt || item.name,
     url: item.mainImage.url,
   };
+
   return (
     <>
       <button
@@ -205,11 +152,13 @@ function ProductsTable({ products }: { products: ProductListItem[] }) {
   function toggle(id: string) {
     setExpandedIds((current) => {
       const next = new Set(current);
+
       if (next.has(id)) {
         next.delete(id);
       } else {
         next.add(id);
       }
+
       return next;
     });
   }
@@ -234,6 +183,7 @@ function ProductsTable({ products }: { products: ProductListItem[] }) {
         {products.map((item) => {
           const isExpanded = expandedIds.has(item.id);
           const variantsId = `variants-${item.id}`;
+
           return (
             <Fragment key={item.id}>
               <TableRow>
@@ -352,6 +302,7 @@ function NewProductDialog({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+
   const form = useForm({
     defaultValues: newProductDefaults,
     onSubmit: async ({ value }) => {
@@ -362,6 +313,7 @@ function NewProductDialog({
             categoryId: value.categoryId === "none" ? null : value.categoryId,
           },
         });
+
         await queryClient.invalidateQueries({
           queryKey: ["admin", "products"],
         });
@@ -518,3 +470,65 @@ function NewProductDialog({
     </Dialog>
   );
 }
+
+function ProductsPage() {
+  const products = useQuery({
+    queryFn: () => listAdminProducts(),
+    queryKey: ["admin", "products"],
+  });
+
+  const categories = useQuery({
+    queryFn: () => listCategories(),
+    queryKey: ["admin", "categories"],
+  });
+
+  return (
+    <>
+      <AdminPageHeader
+        actions={<NewProductDialog categories={categories.data ?? []} />}
+        icon={NotebookTabsIcon}
+        title="Productos"
+      />
+      <Card className="rounded-xl shadow-sm">
+        <CardContent>
+          {products.isPending && (
+            <p className="text-muted-foreground text-sm">Cargando productos…</p>
+          )}
+          {products.isError && (
+            <div className="flex flex-col items-start gap-3">
+              <p className="text-destructive text-sm">
+                No se pudieron cargar los productos.
+              </p>
+              <Button
+                onClick={async () => await products.refetch()}
+                size="sm"
+                variant="outline"
+              >
+                Reintentar
+              </Button>
+            </div>
+          )}
+          {products.isSuccess && products.data.length > 0 && (
+            <ProductsTable products={products.data} />
+          )}
+          {products.isSuccess && products.data.length === 0 && (
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>Aún no hay productos</EmptyTitle>
+                <EmptyDescription>
+                  Usa el botón de arriba para crear el primero.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          )}
+        </CardContent>
+      </Card>
+    </>
+  );
+}
+
+export const Route = createFileRoute("/admin/products/")({
+  component: ProductsPage,
+});
+
+type ProductListItem = Awaited<ReturnType<typeof listAdminProducts>>[number];

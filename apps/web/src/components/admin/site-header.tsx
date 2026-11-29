@@ -16,9 +16,11 @@ export function SiteHeader() {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
+
   const current = adminLinks.find((link) =>
     isAdminLinkActive(pathname, link.to)
   );
+
   const isRoot = current?.to === "/admin";
   const isProductDetail = pathname.startsWith("/admin/products/");
 

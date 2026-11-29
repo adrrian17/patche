@@ -74,6 +74,7 @@ export async function startCheckout(
       variantId: item.variantId,
     }))
   );
+
   if (metadataItems.length > stripeMetadataValueMaxLength) {
     throw new Error("El carrito excede el límite permitido");
   }
@@ -81,22 +82,29 @@ export async function startCheckout(
   const variants = await dependencies.getVariants(
     input.items.map((item) => item.variantId)
   );
+
   const variantsById = new Map(
     variants.map((variant) => [variant.id, variant] as const)
   );
+
   const physicalItems: CheckoutItem[] = [];
+
   function requireVariant(variantId: string) {
     const variant = variantsById.get(variantId);
+
     if (!variant) {
       throw new Error(`Variant no disponible: ${variantId}`);
     }
+
     return variant;
   }
 
   for (const item of input.items) {
     const variant = requireVariant(item.variantId);
+
     if (variant.kind === "physical") {
       physicalItems.push(item);
+
       if (variant.stock < item.quantity) {
         throw new Error(`Stock insuficiente para ${variant.id}`);
       }
@@ -104,13 +112,17 @@ export async function startCheckout(
   }
 
   const hasPhysicalItem = physicalItems.length > 0;
+
   const shippingRateAmount = hasPhysicalItem
     ? await dependencies.getShippingRateAmount()
     : 0;
+
   const stripeExpiresAt = new Date(Date.now() + stripeCheckoutSeconds * 1000);
+
   const reservationExpiresAt = new Date(
     Date.now() + checkoutReservationSeconds * 1000
   );
+
   const reservation = hasPhysicalItem
     ? await dependencies.reserveInventory(
         input.customerId,
@@ -118,24 +130,30 @@ export async function startCheckout(
         reservationExpiresAt
       )
     : null;
+
   const metadata: Stripe.MetadataParam = {
     items: metadataItems,
   };
+
   if (reservation) {
     metadata.reservationId = reservation.id;
   }
+
   const sessionParams: Stripe.Checkout.SessionCreateParams = {
     cancel_url: `${input.origin}/dashboard`,
     client_reference_id: input.customerId,
     line_items: input.items.map((item) => {
       const variant = requireVariant(item.variantId);
+
       const productData: Stripe.Checkout.SessionCreateParams.LineItem.PriceData.ProductData =
         {
           name: `${variant.productName} · ${variant.name}`,
         };
+
       if (variant.imageUrl) {
         productData.images = [variant.imageUrl];
       }
+
       return {
         metadata: {
           productName: variant.productName,
@@ -150,10 +168,10 @@ export async function startCheckout(
         quantity: item.quantity,
       };
     }),
-    metadata,
     mode: "payment",
     payment_method_types: ["card"],
     success_url: `${input.origin}/dashboard`,
+    metadata,
   };
 
   if (hasPhysicalItem) {
@@ -176,19 +194,23 @@ export async function startCheckout(
   const idempotencyKey = reservation
     ? `checkout:${reservation.id}`
     : `checkout:${input.customerId}:${crypto.randomUUID()}`;
+
   let session: CheckoutSessionResult | null = null;
+
   try {
     session = await createSessionWithRecovery(
       dependencies,
       sessionParams,
       idempotencyKey
     );
+
     if (reservation) {
       await dependencies.activateInventoryReservation(
         reservation.id,
         session.id
       );
     }
+
     return session;
   } catch (error) {
     if (session && reservation) {
@@ -200,6 +222,7 @@ export async function startCheckout(
         // be confirmed; releasing it could allow an active Session to oversell.
       }
     }
+
     throw error;
   }
 }

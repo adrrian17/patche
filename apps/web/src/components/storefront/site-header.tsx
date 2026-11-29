@@ -42,6 +42,7 @@ function CartLink() {
 function AccountLink({ user }: { user: PublicUser | null }) {
   const label = user ? "Mi cuenta" : "Iniciar sesión";
   let destination: "/admin" | "/dashboard" | "/login" = "/login";
+
   if (user) {
     destination = user.role === "admin" ? "/admin" : "/dashboard";
   }

@@ -21,12 +21,16 @@ export const getHomeImages = createServerFn({ method: "GET" }).handler(
       .where(
         inArray(storeSetting.key, homeImageSlots.map(homeImageSettingKey))
       );
+
     const keys = new Map(rows.map((row) => [row.key, row.value]));
     const baseUrl = getMediaPublicBaseUrl();
+
     function urlFor(slot: HomeImageSlot) {
       const key = keys.get(homeImageSettingKey(slot));
+
       return key ? mediaPublicUrl(baseUrl, key) : null;
     }
+
     return {
       hero: urlFor("hero"),
       pens: urlFor("pens"),

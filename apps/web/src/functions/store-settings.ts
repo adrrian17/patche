@@ -16,6 +16,7 @@ export const getStoreSettings = createServerFn({ method: "GET" })
       .from(storeSetting)
       .where(eq(storeSetting.key, shippingRateKey))
       .get();
+
     return { shippingRateAmount: Number(setting?.value ?? 0) };
   });
 
@@ -35,5 +36,6 @@ export const updateShippingRate = createServerFn({ method: "POST" })
         set: { value: String(data.shippingRateAmount) },
         target: storeSetting.key,
       });
+
     return data;
   });

@@ -47,6 +47,7 @@ export async function reserveInventory(
   await releaseExpiredInventoryReservations();
 
   const reservationId = nanoid();
+
   const statements: D1PreparedStatement[] = [
     env.DB.prepare(`
       INSERT INTO checkout_reservation (id, customer_id, status, expires_at)
@@ -71,11 +72,13 @@ export async function reserveInventory(
     await env.DB.batch(statements);
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
+
     if (message.includes("insufficient_stock")) {
       throw new Error("Stock insuficiente para completar el Checkout", {
         cause: error,
       });
     }
+
     throw error;
   }
 
@@ -93,6 +96,7 @@ export async function activateInventoryReservation(
   `)
     .bind(checkoutSessionId, Date.now(), reservationId, Date.now())
     .run();
+
   if (result.meta.changes !== 1) {
     throw new Error("No se pudo activar la reserva de inventario");
   }
@@ -103,6 +107,7 @@ export async function reactivateInventoryReservation(
   checkoutSessionId: string
 ): Promise<void> {
   const now = Date.now();
+
   const result = await env.DB.batch([
     env.DB.prepare(`
       INSERT INTO stock_movement (
@@ -131,6 +136,7 @@ export async function reactivateInventoryReservation(
       checkoutSessionId
     ),
   ]);
+
   if (result[1].meta.changes !== 1) {
     throw new Error("No se pudo reactivar la reserva de inventario");
   }

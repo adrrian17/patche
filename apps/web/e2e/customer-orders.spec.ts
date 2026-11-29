@@ -10,10 +10,12 @@ async function seedCatalog() {
   const suffix = crypto.randomUUID().slice(0, 8);
   const notebookName = `Libreta Pedidos ${suffix}`;
   const plannerName = `Planner Digital ${suffix}`;
+
   const [notebookProductId, plannerProductId] = await Promise.all([
     seedProduct(notebookName, "active"),
     seedProduct(plannerName, "active"),
   ]);
+
   const [notebookId, plannerId, calendarId, stickersId] = await Promise.all([
     seedVariant({
       name: "Tapa dura",
@@ -40,6 +42,7 @@ async function seedCatalog() {
       productId: plannerProductId,
     }),
   ]);
+
   return {
     calendarId,
     notebookId,
@@ -73,6 +76,7 @@ test("lists Orders, opens one, and downloads through its Download Grant", async 
 }, testInfo) => {
   const email = await registerCustomer(page, "Cliente Pedidos");
   const catalog = await seedCatalog();
+
   const [paid, pending] = await Promise.all([
     seedOrder(email, {
       createdAt: new Date(Date.now() - day),
@@ -147,10 +151,12 @@ test("lists Orders, opens one, and downloads through its Download Grant", async 
   ]);
 
   await page.goto("/dashboard");
+
   const orderLinks = page
     .getByRole("region", { name: "Mis pedidos" })
     .getByRole("listitem")
     .getByRole("link");
+
   await expect(orderLinks).toHaveCount(2);
   // Newest first: the paid Order was placed a day after the pending one.
   await expect(orderLinks.nth(0)).toContainText(
@@ -200,9 +206,11 @@ test("lists Orders, opens one, and downloads through its Download Grant", async 
   // The seeded file key has no object in R2; digital-download.spec.ts covers a real upload.
   // "Archivo no encontrado" is the reply that comes only after the grant passed every check.
   const [grantId] = paid.grantIds;
+
   const downloadButton = items
     .filter({ hasText: "PDF imprimible" })
     .getByRole("button", { name: "Descargar" });
+
   await expect(downloadButton).toBeEnabled({ timeout: 25_000 });
   const downloadResponse = page.waitForResponse(`**/api/download/${grantId}`);
   await downloadButton.click();
@@ -224,6 +232,7 @@ test("hides another Customer's Order and refuses its download", async ({
 }, testInfo) => {
   const ownerEmail = await registerCustomer(page, "Dueño Pedido");
   const catalog = await seedCatalog();
+
   const owned = await seedOrder(ownerEmail, {
     createdAt: new Date(),
     items: [

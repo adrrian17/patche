@@ -18,6 +18,7 @@ export const createDownloadUrl = createServerFn({ method: "POST" })
     }
 
     const db = createDb();
+
     const grant = await db
       .select({
         customerId: downloadGrant.customerId,
@@ -36,11 +37,13 @@ export const createDownloadUrl = createServerFn({ method: "POST" })
         )
       )
       .get();
+
     if (!grant?.digitalFileKey) {
       throw new Error("Download Grant no disponible");
     }
 
     const isOwner = grant.customerId === context.session.user.id;
+
     if (!(isOwner || isAdminUser(context.session.user))) {
       throw new Error("Download Grant no disponible");
     }

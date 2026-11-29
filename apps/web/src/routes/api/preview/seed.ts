@@ -25,6 +25,7 @@ export const Route = createFileRoute("/api/preview/seed")({
         const rawText = await request.text();
         const text = rawText.trim();
         let parsed;
+
         try {
           // An empty body seeds from the start; the schema supplies offset 0.
           parsed = previewSeedRequestSchema.safeParse(

@@ -37,6 +37,7 @@ interface MovementValues {
   reason: "adjusted" | "received" | "returned";
   variantId: string;
 }
+
 const movementDefaults: MovementValues = {
   note: "",
   quantity: 1,
@@ -51,6 +52,7 @@ export function NewMovementDialog({
 }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+
   const form = useForm({
     defaultValues: movementDefaults,
     onSubmit: async ({ value }) => {
@@ -74,6 +76,7 @@ export function NewMovementDialog({
       }
     },
   });
+
   return (
     <Dialog onOpenChange={setOpen} open={open}>
       <DialogTrigger render={<Button />}>
@@ -106,6 +109,7 @@ export function NewMovementDialog({
                           const variant = variants.find(
                             (item) => item.id === value
                           );
+
                           return variant
                             ? `${variant.productName} · ${variant.variantName}`
                             : "Selecciona";

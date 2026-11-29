@@ -13,17 +13,26 @@ const retryBaseDelayMs = 1000;
 
 function requireEnv(name: string): string {
   const value = process.env[name];
+
   if (!value) {
     throw new Error(`${name} is required to seed a preview`);
   }
+
   return value;
 }
 
 const baseUrl = requireEnv("PREVIEW_URL").replace(/\/$/u, "");
 const token = requireEnv("PREVIEW_SEED_TOKEN");
 
+async function describeHttpFailure(response: Response): Promise<Error> {
+  const detail = await response.text();
+
+  return new Error(`HTTP ${response.status}: ${detail.slice(0, 300)}`);
+}
+
 async function seedChunk(offset: number): Promise<PreviewSeedSummary> {
   let lastError = new Error("No attempt was made");
+
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
       // oxlint-disable-next-line no-await-in-loop -- retries are sequential by design.
@@ -35,25 +44,29 @@ async function seedChunk(offset: number): Promise<PreviewSeedSummary> {
         },
         method: "POST",
       });
+
       if (response.ok) {
         // SAFETY: this script and the route it calls ship in the same commit and share PreviewSeedSummary.
         // oxlint-disable-next-line no-await-in-loop -- see above.
         return (await response.json()) as PreviewSeedSummary;
       }
+
       // oxlint-disable-next-line no-await-in-loop -- see above.
-      const detail = await response.text();
-      lastError = new Error(`HTTP ${response.status}: ${detail.slice(0, 300)}`);
+      lastError = await describeHttpFailure(response);
+
       if (response.status < 500) {
         break;
       }
     } catch (error) {
       lastError = error instanceof Error ? error : new Error(String(error));
     }
+
     if (attempt < maxAttempts) {
       // oxlint-disable-next-line no-await-in-loop -- see above.
       await sleep(retryBaseDelayMs * attempt);
     }
   }
+
   throw new Error(`Seeding chunk at offset ${offset} failed`, {
     cause: lastError,
   });
@@ -69,7 +82,9 @@ const totals = {
   stockMovements: 0,
   variants: 0,
 };
+
 let offset: number | null = 0;
+
 while (offset !== null) {
   // oxlint-disable-next-line no-await-in-loop -- each chunk starts where the previous one ended.
   const summary: PreviewSeedSummary = await seedChunk(offset);
@@ -88,9 +103,11 @@ while (offset !== null) {
 }
 
 console.log(`Preview seeded at ${baseUrl}`);
+
 console.log(
   `Categories created: ${totals.categories}. Home images: ${totals.homeImagesCreated} created, ${totals.homeImagesSkipped} kept.`
 );
+
 console.log(
   `Products: ${totals.productsCreated} created, ${totals.productsExisting} already there. Variants created: ${totals.variants}. Stock movements: ${totals.stockMovements}. Photos uploaded: ${totals.mediaCreated}.`
 );

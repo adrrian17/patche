@@ -14,11 +14,21 @@ import {
   validateMediaFile,
 } from "@/lib/storage.server";
 
+// Best effort: a failed sweep retries on the next upload or delete for this Product.
+async function sweepOrphanMedia(productId: string) {
+  try {
+    await deleteOrphanMedia(productId);
+  } catch {
+    // The upload already succeeded; leftovers wait for the next sweep.
+  }
+}
+
 export const Route = createFileRoute("/api/admin/media")({
   server: {
     handlers: {
       POST: async ({ request }) => {
         const session = await getRequestSession(request);
+
         if (!(session && isAdminUser(session.user))) {
           return new Response("Forbidden", { status: 403 });
         }
@@ -27,20 +37,25 @@ export const Route = createFileRoute("/api/admin/media")({
         const productId = String(form.get("productId") ?? "").trim();
         const alt = String(form.get("alt") ?? "").trim();
         const file = form.get("file");
+
         if (!(productId && file instanceof File)) {
           return new Response("Media inválida", { status: 400 });
         }
+
         const invalidFile = validateMediaFile(file);
+
         if (invalidFile) {
           return invalidFile;
         }
 
         const db = createDb();
+
         const matchingProduct = await db
           .select({ id: product.id })
           .from(product)
           .where(eq(product.id, productId))
           .get();
+
         if (!matchingProduct) {
           return new Response("Product no encontrado", { status: 404 });
         }
@@ -50,6 +65,7 @@ export const Route = createFileRoute("/api/admin/media")({
           .from(productMedia)
           .where(eq(productMedia.productId, productId))
           .get();
+
         const key = mediaObjectKey(productId, nanoid());
         const mediaBucket = getMediaBucket();
         await mediaBucket.put(key, file, {
@@ -57,6 +73,7 @@ export const Route = createFileRoute("/api/admin/media")({
         });
 
         let media: typeof productMedia.$inferSelect | undefined;
+
         try {
           media = await db
             .insert(productMedia)
@@ -70,14 +87,18 @@ export const Route = createFileRoute("/api/admin/media")({
             .get();
         } catch {
           await deleteStorageObjectWithRetry(mediaBucket, key);
+
           return new Response("No se pudo guardar la Media", { status: 500 });
         }
+
         if (!media) {
           await deleteStorageObjectWithRetry(mediaBucket, key);
+
           return new Response("No se pudo guardar la Media", { status: 500 });
         }
 
         await sweepOrphanMedia(productId);
+
         return Response.json({
           ...media,
           url: mediaPublicUrl(getMediaPublicBaseUrl(), media.r2Key),
@@ -86,12 +107,3 @@ export const Route = createFileRoute("/api/admin/media")({
     },
   },
 });
-
-// Best effort: a failed sweep retries on the next upload or delete for this Product.
-async function sweepOrphanMedia(productId: string) {
-  try {
-    await deleteOrphanMedia(productId);
-  } catch {
-    // The upload already succeeded; leftovers wait for the next sweep.
-  }
-}

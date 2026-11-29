@@ -24,6 +24,7 @@ import { getMediaPublicBaseUrl } from "@/lib/storage.server";
 import { authenticatedMiddleware } from "@/middleware/authenticated";
 
 export type PaymentStatus = (typeof paymentStatuses)[number];
+
 export type FulfillmentStatus = (typeof fulfillmentStatuses)[number];
 
 export interface OrderItemImage {
@@ -78,6 +79,7 @@ export interface CustomerOrderDetail extends CustomerOrderSummary {
 
 const orderIdSchema = z.string().min(1).max(32);
 const previewLimit = 3;
+
 // D1 caps bound parameters per statement at 100, so long id lists go in batches.
 const idBatchSize = 90;
 
@@ -88,10 +90,13 @@ async function inBatches<T>(
   load: (batch: string[]) => Promise<T[]>
 ) {
   const batches: string[][] = [];
+
   for (let start = 0; start < ids.length; start += idBatchSize) {
     batches.push(ids.slice(start, start + idBatchSize));
   }
+
   const results = await Promise.all(batches.map(load));
+
   return results.flat();
 }
 
@@ -101,9 +106,11 @@ async function loadVariantProducts(db: Db, variantIds: string[]) {
     string,
     { image: OrderItemImage | null; productSlug: string | null }
   >();
+
   if (variantIds.length === 0) {
     return result;
   }
+
   const rows = await inBatches(variantIds, (batch) =>
     db
       .select({
@@ -116,7 +123,9 @@ async function loadVariantProducts(db: Db, variantIds: string[]) {
       .innerJoin(product, eq(variant.productId, product.id))
       .where(inArray(variant.id, batch))
   );
+
   const productIds = [...new Set(rows.map((row) => row.productId))];
+
   // The storefront page 404s for a Product with every Variant archived, so only link the rest.
   const [media, listed] = await Promise.all([
     inBatches(productIds, (batch) =>
@@ -139,9 +148,11 @@ async function loadVariantProducts(db: Db, variantIds: string[]) {
         )
     ),
   ]);
+
   const listedIds = new Set(listed.map(({ productId }) => productId));
   const baseUrl = getMediaPublicBaseUrl();
   const images = new Map<string, OrderItemImage>();
+
   for (const item of media) {
     if (!images.has(item.productId)) {
       images.set(item.productId, {
@@ -150,6 +161,7 @@ async function loadVariantProducts(db: Db, variantIds: string[]) {
       });
     }
   }
+
   for (const row of rows) {
     result.set(row.variantId, {
       image: images.get(row.productId) ?? null,
@@ -159,6 +171,7 @@ async function loadVariantProducts(db: Db, variantIds: string[]) {
           : null,
     });
   }
+
   return result;
 }
 
@@ -167,6 +180,7 @@ export const listCustomerOrders = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<CustomerOrderListEntry[]> => {
     const db = createDb();
     const customerId = context.session.user.id;
+
     const orders = await db
       .select({
         createdAt: order.createdAt,
@@ -179,6 +193,7 @@ export const listCustomerOrders = createServerFn({ method: "GET" })
       .from(order)
       .where(eq(order.customerId, customerId))
       .orderBy(desc(order.createdAt), desc(order.id));
+
     const items = await inBatches(
       orders.map(({ id }) => id),
       (batch) =>
@@ -194,12 +209,14 @@ export const listCustomerOrders = createServerFn({ method: "GET" })
           // Insertion order matches the order of the checkout lines.
           .orderBy(sql`${orderItem}.rowid`)
     );
+
     const products = await loadVariantProducts(db, [
       ...new Set(items.map(({ variantId }) => variantId)),
     ]);
 
     return orders.map((entry) => {
       const own = items.filter((item) => item.orderId === entry.id);
+
       return {
         ...entry,
         lineCount: own.length,
@@ -217,6 +234,7 @@ export const getCustomerOrder = createServerFn({ method: "GET" })
   .handler(async ({ context, data }): Promise<CustomerOrderDetail | null> => {
     const db = createDb();
     const customerId = context.session.user.id;
+
     const matchingOrder = await db
       .select({
         createdAt: order.createdAt,
@@ -250,10 +268,13 @@ export const getCustomerOrder = createServerFn({ method: "GET" })
       })
       .from(orderItem)
       .where(eq(orderItem.orderId, matchingOrder.id));
+
     const products = await loadVariantProducts(db, [
       ...new Set(items.map(({ variantId }) => variantId)),
     ]);
+
     const itemIds = items.map((item) => item.id);
+
     const grants = itemIds.length
       ? await db
           .select({
@@ -272,10 +293,12 @@ export const getCustomerOrder = createServerFn({ method: "GET" })
             )
           )
       : [];
+
     // Only grants that can be downloaded right now reach this map.
     const grantsByItemId = new Map(
       grants.map((grant) => [grant.orderItemId, grant] as const)
     );
+
     const hasPhysicalItems = items.some((item) => item.kind === "physical");
 
     return {
@@ -289,11 +312,13 @@ export const getCustomerOrder = createServerFn({ method: "GET" })
           unitAmount: item.unitAmount,
           variantName: item.variantName,
         };
+
         if (item.kind === "physical") {
           return { ...purchasedItem, kind: "physical" };
         }
 
         const grant = grantsByItemId.get(item.id);
+
         const download =
           matchingOrder.paymentStatus === "succeeded" && grant
             ? { grantId: grant.id, state: "available" as const }

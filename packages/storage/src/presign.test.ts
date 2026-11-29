@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { DIGITAL_UPLOAD_EXPIRES_SECONDS } from "./limits";
 import { createPresignedUrl, r2ObjectUrl } from "./presign";
@@ -10,8 +10,8 @@ const config = {
   secretAccessKey: "secret_test",
 };
 
-describe("createPresignedUrl", () => {
-  test("signs a PUT URL with the content type and expiry", async () => {
+describe(createPresignedUrl, () => {
+  it("signs a PUT URL with the content type and expiry", async () => {
     const url = new URL(
       await createPresignedUrl(config, {
         contentType: "application/pdf",
@@ -29,7 +29,7 @@ describe("createPresignedUrl", () => {
     );
   });
 
-  test("encodes each object-key segment without collapsing slashes", () => {
+  it("encodes each object-key segment without collapsing slashes", () => {
     expect(r2ObjectUrl("account", "bucket", "uploads/file name.pdf")).toBe(
       "https://account.r2.cloudflarestorage.com/bucket/uploads/file%20name.pdf"
     );

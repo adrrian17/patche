@@ -23,6 +23,7 @@ export const Route = createFileRoute("/api/e2e/seed")({
         }
 
         let rawBody: unknown;
+
         try {
           rawBody = await request.json();
         } catch {
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/api/e2e/seed")({
         }
 
         const parsed = e2eSeedActionSchema.safeParse(rawBody);
+
         if (!parsed.success) {
           return Response.json(
             { error: "Payload E2E inválido", issues: parsed.error.issues },
@@ -38,9 +40,11 @@ export const Route = createFileRoute("/api/e2e/seed")({
         }
 
         const result = await runE2eSeedAction(parsed.data);
+
         if (!result.ok) {
           return new Response(result.message, { status: result.status });
         }
+
         return Response.json(result.data);
       },
     },

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   digitalObjectKey,
@@ -9,7 +9,7 @@ import {
 } from "./keys";
 
 describe("R2 object keys", () => {
-  test("keeps media, confirmed files, and temporary uploads separate", () => {
+  it("keeps media, confirmed files, and temporary uploads separate", () => {
     expect(mediaObjectKey("prod_1", "obj_1")).toBe("products/prod_1/obj_1");
     expect(digitalObjectKey("var_1", "obj_1")).toBe("variants/var_1/obj_1");
     expect(digitalUploadTemporaryKey("intent_1")).toBe("uploads/intent_1");

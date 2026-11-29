@@ -11,6 +11,7 @@ import {
 import { and, eq, isNotNull } from "drizzle-orm";
 
 const storageDeleteAttempts = 3;
+
 // Older than any upload that could still be waiting for its D1 row.
 const orphanMediaMinAgeMs = 60 * 60 * 1000;
 const localMediaProxyPath = "/api/media";
@@ -37,9 +38,11 @@ export function validateMediaFile(file: File): Response | null {
   if (!allowedMediaTypes.has(file.type)) {
     return new Response("Tipo de Media no permitido", { status: 400 });
   }
+
   if (file.size === 0 || file.size > MEDIA_FILE_MAX_BYTES) {
     return new Response("Tamaño de Media no permitido", { status: 400 });
   }
+
   return null;
 }
 
@@ -61,14 +64,17 @@ export async function deleteStorageObjectWithRetry(
   } catch {
     if (attempts > 1) {
       await deleteStorageObjectWithRetry(bucket, key, attempts - 1);
+
       return;
     }
+
     throw new Error(`No se pudo eliminar el objeto de Storage: ${key}`);
   }
 }
 
 export async function retryPendingStorageDeletions(): Promise<void> {
   const db = createDb();
+
   const pending = await db
     .select({
       id: digitalUploadIntent.id,
@@ -77,11 +83,13 @@ export async function retryPendingStorageDeletions(): Promise<void> {
     .from(digitalUploadIntent)
     .where(isNotNull(digitalUploadIntent.replacedKey))
     .limit(10);
+
   const deletions = await Promise.allSettled(
     pending.map(async (item) => {
       if (!item.key) {
         return;
       }
+
       await deleteStorageObjectWithRetry(getDigitalBucket(), item.key);
       await db
         .update(digitalUploadIntent)
@@ -94,9 +102,11 @@ export async function retryPendingStorageDeletions(): Promise<void> {
         );
     })
   );
+
   const failures = deletions.filter(
     (result) => result.status === "rejected"
   ).length;
+
   if (failures > 0) {
     throw new Error(
       `No se pudieron completar ${failures} eliminaciones de Storage`
@@ -106,6 +116,7 @@ export async function retryPendingStorageDeletions(): Promise<void> {
 
 export function getMediaPublicBaseUrl(): string {
   const baseUrl = env.MEDIA_PUBLIC_BASE_URL.replace(/\/$/u, "");
+
   return env.MEDIA_PUBLIC_PROXY === "true"
     ? `${baseUrl}${localMediaProxyPath}`
     : baseUrl;
@@ -129,6 +140,7 @@ export async function createDigitalUploadTarget(intent: {
   if (isLocalDigitalUploadEnabled()) {
     return `/api/admin/digital-uploads/${encodeURIComponent(intent.id)}`;
   }
+
   return await createPresignedUrl(getPresignConfig(), {
     contentType: intent.contentType,
     expiresSeconds: DIGITAL_UPLOAD_EXPIRES_SECONDS,
@@ -144,6 +156,7 @@ export async function deleteOrphanMedia(
   now = Date.now()
 ): Promise<void> {
   const bucket = getMediaBucket();
+
   const [listed, rows] = await Promise.all([
     bucket.list({ prefix: mediaObjectKey(productId, "") }),
     createDb()
@@ -151,13 +164,16 @@ export async function deleteOrphanMedia(
       .from(productMedia)
       .where(eq(productMedia.productId, productId)),
   ]);
+
   const knownKeys = new Set(rows.map(({ r2Key }) => r2Key));
   const orphanKeys: string[] = [];
+
   for (const { key, uploaded } of listed.objects) {
     if (!knownKeys.has(key) && now - uploaded.getTime() > orphanMediaMinAgeMs) {
       orphanKeys.push(key);
     }
   }
+
   // ponytail: one list page (1000 objects) per call; paginate if a Product ever holds more.
   if (orphanKeys.length) {
     await bucket.delete(orphanKeys);

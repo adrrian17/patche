@@ -11,6 +11,7 @@ export interface CartLine {
 export const maxCartLines = 10;
 
 const storageKey = "patche.cart";
+
 const cartSchema = z
   .array(
     z.object({
@@ -19,6 +20,7 @@ const cartSchema = z
     })
   )
   .max(maxCartLines);
+
 const emptyCart: CartLine[] = [];
 const listeners = new Set<() => void>();
 let snapshot: CartLine[] | null = null;
@@ -28,6 +30,7 @@ function read(): CartLine[] {
     const parsed = cartSchema.safeParse(
       JSON.parse(localStorage.getItem(storageKey) ?? "[]")
     );
+
     return parsed.success ? parsed.data : emptyCart;
   } catch {
     return emptyCart;
@@ -37,6 +40,7 @@ function read(): CartLine[] {
 function write(next: CartLine[]) {
   snapshot = next;
   localStorage.setItem(storageKey, JSON.stringify(next));
+
   for (const listener of listeners) {
     listener();
   }
@@ -49,8 +53,10 @@ function subscribe(listener: () => void) {
       listener();
     }
   }
+
   listeners.add(listener);
   window.addEventListener("storage", onStorage);
+
   return () => {
     listeners.delete(listener);
     window.removeEventListener("storage", onStorage);
@@ -59,6 +65,7 @@ function subscribe(listener: () => void) {
 
 function getSnapshot() {
   snapshot ??= read();
+
   return snapshot;
 }
 
@@ -74,9 +81,11 @@ export function cartCount(lines: CartLine[]) {
 export function addToCart(variantId: string, quantity: number, max: number) {
   const lines = getSnapshot();
   const current = lines.find((line) => line.variantId === variantId);
+
   if (!current && lines.length >= maxCartLines) {
     return false;
   }
+
   const nextQuantity = Math.min((current?.quantity ?? 0) + quantity, max);
   write(
     current
@@ -85,6 +94,7 @@ export function addToCart(variantId: string, quantity: number, max: number) {
         )
       : [...lines, { quantity: nextQuantity, variantId }]
   );
+
   return true;
 }
 
@@ -111,13 +121,17 @@ export function removeFromCart(variantId: string) {
 // Drops Variants the store no longer sells and clamps quantities to what is in Stock.
 export function reconcileCart(available: Map<string, number>) {
   const lines = getSnapshot();
+
   const next = lines.flatMap((line) => {
     const max = available.get(line.variantId) ?? 0;
+
     return max > 0 ? [{ ...line, quantity: Math.min(line.quantity, max) }] : [];
   });
+
   const changed =
     next.length !== lines.length ||
     next.some((line, index) => line.quantity !== lines[index]?.quantity);
+
   if (changed) {
     write(next);
   }

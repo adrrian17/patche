@@ -11,6 +11,7 @@ import { authClient } from "@/lib/auth-client";
 
 function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () => void }) {
   const [sent, setSent] = useState(false);
+
   const form = useForm({
     defaultValues: {
       email: "",
@@ -25,12 +26,15 @@ function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () => void }) {
           name: value.name.trim(),
           password: value.password,
         });
+
         if (error) {
           toast.error(
             "No pudimos crear la cuenta. Si ya tienes una, inicia sesión o recupera tu contraseña."
           );
+
           return;
         }
+
         setSent(true);
       } catch {
         toast.error("No pudimos crear la cuenta. Inténtalo de nuevo.");
