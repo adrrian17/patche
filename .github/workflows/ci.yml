@@ -54,7 +54,7 @@ jobs:
 
       - run: vp lint
 
-      # Two type-aware rules that the Ultracite presets leave off; see oxlint-type-aware.config.ts.
+      # Type-aware rules that the Ultracite presets leave off; see oxlint-type-aware.config.ts.
       - run: vp run check:type-aware
 
   types:
@@ -77,6 +77,27 @@ jobs:
           cache: true
 
       - run: vp run -r check-types
+
+  knip:
+    name: Unused code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: ci-knip-${{ github.event.pull_request.number || github.sha }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
+        with:
+          node-version-file: package.json
+          cache: true
+
+      - run: vp run knip:check
 
   build:
     name: Build
@@ -214,7 +235,8 @@ jobs:
   check:
     name: Check
     if: always()
-    needs: [format, lint, types, build, test, integration, e2e, migrations]
+    needs:
+      [format, lint, types, knip, build, test, integration, e2e, migrations]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     concurrency:

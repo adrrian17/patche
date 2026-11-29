@@ -1,6 +1,6 @@
 const maxSlugLength = 160;
 
-export function slugify(value: string): string {
+function slugify(value: string): string {
   const slug = value
     .normalize("NFD")
     .replaceAll(/\p{Diacritic}/gu, "")

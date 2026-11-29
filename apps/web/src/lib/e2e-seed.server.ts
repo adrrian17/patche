@@ -9,7 +9,7 @@ import { nanoid } from "nanoid";
 
 import type { E2eSeedAction } from "./e2e-seed";
 
-export type E2eSeedPayload =
+type E2eSeedPayload =
   | { userId: string }
   | { id: string; slug: string }
   | { id: string }

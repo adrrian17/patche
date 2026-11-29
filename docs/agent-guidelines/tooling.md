@@ -5,6 +5,7 @@ Ultracite presets configure Oxlint and Oxfmt through the `lint` and `fmt` blocks
 - Run `pnpm check` to report lint and formatting problems.
 - Run `pnpm fix` to apply automatic fixes.
 - `pnpm check` also runs `pnpm check:type-aware`, which applies `typescript/no-unnecessary-type-assertion` through `oxlint-type-aware.config.ts`.
+- Run `pnpm knip` to find unused files, dependencies, and exports. `pnpm knip:check` is the CI form, and `knip.jsonc` lists the entry points that knip cannot discover itself. Keep an ignore only with a comment that says why.
 - Pre-commit runs `vp staged`, configured in the `staged` block of `vite.config.ts`.
 
 ## Rules this project adds

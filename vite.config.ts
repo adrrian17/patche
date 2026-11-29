@@ -169,8 +169,20 @@ export default defineConfig({
     },
     settings: jsPluginSettings,
   },
+  run: {
+    tasks: {
+      "knip:check:all": {
+        cache: false,
+        command: 'node -e ""',
+        dependsOn: ["knip:check:files", "knip:check:exports"],
+      },
+    },
+  },
   staged: {
     "*.{js,jsx,ts,tsx,json,jsonc,css,md}": "vp check --fix",
+    // knip checks the whole repo, so it takes no file list.
+    "{*.{js,jsx,ts,tsx,mjs,cjs,mts,cts},package.json,knip.jsonc}": () =>
+      "vp run knip:check",
   },
   test: {
     include: ["packages/*/src/**/*.test.ts", "apps/web/src/**/*.test.ts"],

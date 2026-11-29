@@ -4,7 +4,7 @@ import type { HomeImageSlot } from "@patche/storage";
 // Single source of truth for the demo catalog, shared by the local seed script and the preview seeder.
 export const demoShippingRateAmount = "9900";
 
-export interface DemoVariant {
+interface DemoVariant {
   kind: "digital" | "physical";
   name: string;
   price: number;

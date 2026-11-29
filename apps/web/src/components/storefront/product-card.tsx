@@ -70,7 +70,7 @@ export function ProductImage({
   );
 }
 
-export function PriceLabel({ product }: { product: StoreProductCard }) {
+function PriceLabel({ product }: { product: StoreProductCard }) {
   return (
     <>
       {product.hasPriceRange ? (

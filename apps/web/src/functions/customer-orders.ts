@@ -27,12 +27,12 @@ export type PaymentStatus = (typeof paymentStatuses)[number];
 
 export type FulfillmentStatus = (typeof fulfillmentStatuses)[number];
 
-export interface OrderItemImage {
+interface OrderItemImage {
   alt: string;
   url: string;
 }
 
-export interface CustomerOrderSummary {
+interface CustomerOrderSummary {
   id: string;
   createdAt: Date;
   paymentStatus: PaymentStatus;

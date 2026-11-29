@@ -8,7 +8,7 @@ export interface CartLine {
 }
 
 // Checkout accepts at most ten distinct Variants per session.
-export const maxCartLines = 10;
+const maxCartLines = 10;
 
 const storageKey = "patche.cart";
 
