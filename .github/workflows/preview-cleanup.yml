@@ -20,24 +20,23 @@ jobs:
   cleanup:
     if: github.event.pull_request.head.repo.full_name == github.repository
     name: Destroy preview
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     environment: preview
     env:
       PULL_REQUEST: ${{ github.event.pull_request.number }}
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@v6
         with:
           persist-credentials: false
 
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
         with:
-          bun-version: 1.4.0
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
+          node-version-file: package.json
+          cache: true
 
       - name: Refuse to destroy production
         run: |
@@ -49,7 +48,7 @@ jobs:
       - name: Inspect preview resources
         id: preview-plan
         run: |
-          plan="$(bunx varlock run --path ../../.env.schema -- bunx alchemy destroy --stage "$STAGE" --dry-run --no-input)"
+          plan="$(vp exec varlock run --path ../../.env.schema -- alchemy destroy --stage "$STAGE" --dry-run --no-input)"
           printf '%s\n' "$plan"
 
           expected_resources="$(printf '%s\n' \
@@ -80,7 +79,7 @@ jobs:
         working-directory: packages/infra
 
       - name: Destroy preview
-        run: bunx varlock run --path ../../.env.schema -- bunx alchemy destroy --stage "$STAGE" --yes
+        run: vp exec varlock run --path ../../.env.schema -- alchemy destroy --stage "$STAGE" --yes --no-input
         working-directory: packages/infra
         env:
           APP_ENV: preview
