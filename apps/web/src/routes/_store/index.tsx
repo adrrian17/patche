@@ -160,14 +160,20 @@ function HomePage() {
   return (
     <>
       <section className={`${container} pt-6 pb-16 md:pt-10 md:pb-24`}>
-        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)] lg:gap-14">
-          <div className="order-2 space-y-6 lg:order-1">
-            <h1 className="text-4xl leading-[1.08] font-bold tracking-tight text-balance text-slate-900 sm:text-5xl lg:text-6xl">
-              Papelería para planear, escribir y crear
+        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-14">
+          <div className="@container order-2 space-y-6 lg:order-1">
+            <h1 className="text-4xl leading-[1.08] font-bold tracking-tight text-balance text-slate-900 sm:text-[min(6.9cqw,3.75rem)]">
+              {/* 6.9cqw keeps the longer line inside its column, so each span stays on one line. */}
+              <span className="sm:block sm:whitespace-nowrap">
+                Papelería funcional para
+              </span>{" "}
+              <span className="sm:block sm:whitespace-nowrap">
+                organizar los días a tu manera
+              </span>
             </h1>
             <p className="max-w-md text-lg leading-relaxed text-slate-600">
-              Agendas, libretas y planners digitales con papel que se disfruta
-              usar. Todo listo para tu escritorio, en cualquier lugar de México.
+              Agendas, libretas y planners digitales creados para ayudarte a
+              cumplir tus metas; con envíos a todo el país.
             </p>
             <div className="flex flex-col gap-3 sm:flex-row">
               <Link
