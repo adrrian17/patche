@@ -46,9 +46,8 @@ async function seedChunk(offset: number): Promise<PreviewSeedSummary> {
       });
 
       if (response.ok) {
-        // SAFETY: this script and the route it calls ship in the same commit and share PreviewSeedSummary.
         // oxlint-disable-next-line no-await-in-loop -- see above.
-        return (await response.json()) as PreviewSeedSummary;
+        return await response.json<PreviewSeedSummary>();
       }
 
       // oxlint-disable-next-line no-await-in-loop -- see above.

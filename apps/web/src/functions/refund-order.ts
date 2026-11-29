@@ -13,7 +13,7 @@ function isDefinitiveStripeRejection(error: Error): boolean {
     return false;
   }
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Stripe errors carry `statusCode` as an unknown property that must be narrowed at runtime.
   if (typeof error.statusCode !== "number") {
     return false;
   }

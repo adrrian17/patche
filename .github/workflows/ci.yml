@@ -54,6 +54,9 @@ jobs:
 
       - run: vp lint
 
+      # Two type-aware rules that the Ultracite presets leave off; see oxlint-type-aware.config.ts.
+      - run: vp run check:type-aware
+
   types:
     name: Types
     runs-on: ubuntu-24.04

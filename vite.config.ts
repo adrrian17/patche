@@ -12,6 +12,34 @@ import { defineConfig } from "vite-plus";
 
 const jsPlugins = selectJsPlugins(["github", "sonarjs", "react-doctor"]);
 
+const REACT_HOOK_FORM_BAN = {
+  name: "react-hook-form",
+  message: "Forms use TanStack Form (@tanstack/react-form).",
+};
+
+// The storefront and admin pages ship to the browser; the server packages and
+// `*.server` helpers reach D1, R2, and Stripe secrets, so only the server
+// functions in `src/functions` and the API routes may import them.
+const CLIENT_BOUNDARY_PATTERNS = [
+  {
+    group: [
+      "@patche/auth",
+      "@patche/auth/**",
+      "@patche/db",
+      "@patche/db/**",
+      "@patche/env/server",
+      "@patche/payments",
+      "@patche/payments/**",
+      "@patche/storage",
+      "@patche/storage/**",
+      "**/*.server",
+    ],
+    allowTypeImports: true,
+    message:
+      "Client code must not import server packages or `*.server` helpers. Call a server function from src/functions, or import types only.",
+  },
+];
+
 // Not covered by Ultracite's shared ignores.
 const extraIgnores = [
   "packages/ui/**",
@@ -40,7 +68,7 @@ export default defineConfig({
       jsPlugins,
     ],
     ignorePatterns: [...(core.ignorePatterns ?? []), ...extraIgnores],
-    jsPlugins: jsPlugins.jsPlugins,
+    jsPlugins: [...jsPlugins.jsPlugins, "./oxlint-plugin-patche/index.ts"],
     options: {
       reportUnusedDisableDirectives: "error",
     },
@@ -74,6 +102,23 @@ export default defineConfig({
           "func-style": "off",
           "github/filenames-match-regex": "off",
           "sonarjs/function-name": "off",
+        },
+      },
+      {
+        // API routes are server handlers and may import the server packages.
+        files: [
+          "apps/web/src/routes/**/*.{ts,tsx}",
+          "apps/web/src/components/**/*.{ts,tsx}",
+        ],
+        excludeFiles: ["apps/web/src/routes/api/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              paths: [REACT_HOOK_FORM_BAN],
+              patterns: CLIENT_BOUNDARY_PATTERNS,
+            },
+          ],
         },
       },
       {
@@ -112,6 +157,8 @@ export default defineConfig({
     ],
     rules: {
       "func-style": ["error", "declaration"],
+      "no-restricted-imports": ["error", { paths: [REACT_HOOK_FORM_BAN] }],
+      "patche/require-suppression-reason": "error",
       "react/function-component-definition": [
         "error",
         {
