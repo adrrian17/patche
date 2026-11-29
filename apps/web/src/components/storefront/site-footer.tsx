@@ -86,7 +86,7 @@ export function SiteFooter() {
                   type="email"
                 />
                 <button
-                  className="bg-brand hover:bg-brand/90 rounded-full px-5 py-2.5 text-sm font-semibold text-white transition-colors"
+                  className="bg-brand hover:bg-brand/90 rounded-full px-5 py-2.5 text-sm font-semibold text-slate-900 transition-colors"
                   type="submit"
                 >
                   Unirme

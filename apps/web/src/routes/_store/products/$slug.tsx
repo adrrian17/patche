@@ -61,7 +61,7 @@ function ProductNotFound() {
         Puede que se haya agotado o que el enlace ya no funcione.
       </p>
       <Link
-        className="bg-brand-ink mt-6 inline-flex h-11 items-center rounded-full px-6 font-semibold text-white transition-colors hover:bg-slate-900"
+        className="bg-brand mt-6 inline-flex h-11 items-center rounded-full px-6 font-semibold text-slate-900 transition-colors hover:bg-slate-900 hover:text-white"
         to="/products"
       >
         Volver al catálogo
@@ -240,7 +240,7 @@ function PurchasePanel({ product }: { product: StoreProduct }) {
                 className={cn(
                   "has-focus-visible:outline-brand flex min-h-11 cursor-pointer items-center rounded-full border px-5 text-sm font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2",
                   item.id === selected.id
-                    ? "border-brand-ink bg-brand-ink text-white"
+                    ? "border-brand bg-brand text-slate-900"
                     : "border-field bg-white text-slate-800 hover:border-slate-600",
                   item.maxQuantity === 0 &&
                     item.id !== selected.id &&
@@ -265,7 +265,7 @@ function PurchasePanel({ product }: { product: StoreProduct }) {
                     className={cn(
                       "ml-2 tabular-nums",
                       item.id === selected.id
-                        ? "text-white/80"
+                        ? "text-slate-800"
                         : "text-slate-500"
                     )}
                   >
@@ -292,7 +292,7 @@ function PurchasePanel({ product }: { product: StoreProduct }) {
           />
         ) : null}
         <button
-          className="bg-brand-ink focus-visible:outline-brand flex h-12 flex-1 items-center justify-center rounded-full px-6 font-semibold text-white transition-colors hover:bg-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:bg-slate-300 disabled:text-slate-600"
+          className="bg-brand focus-visible:outline-brand flex h-12 flex-1 items-center justify-center rounded-full px-6 font-semibold text-slate-900 transition-colors hover:bg-slate-900 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 disabled:bg-slate-300 disabled:text-slate-600"
           disabled={!hydrated || soldOut}
           onClick={add}
           ref={buttonRef}
@@ -312,7 +312,7 @@ function PurchasePanel({ product }: { product: StoreProduct }) {
               </p>
             </div>
             <button
-              className="bg-brand-ink focus-visible:outline-brand ml-auto flex h-12 flex-1 items-center justify-center rounded-full px-6 font-semibold text-white transition-colors hover:bg-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="bg-brand focus-visible:outline-brand ml-auto flex h-12 flex-1 items-center justify-center rounded-full px-6 font-semibold text-slate-900 transition-colors hover:bg-slate-900 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
               disabled={!hydrated}
               onClick={add}
               type="button"

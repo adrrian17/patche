@@ -73,7 +73,7 @@ function Chip({
       className={cn(
         "focus-visible:outline-brand inline-flex h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2",
         active
-          ? "border-brand-ink bg-brand-ink text-white"
+          ? "border-brand bg-brand text-slate-900"
           : "border-slate-200 bg-white text-slate-700 hover:border-slate-400 hover:text-slate-900"
       )}
       search={search}
@@ -148,7 +148,7 @@ function CatalogPage() {
                 className={cn(
                   "focus-visible:outline-brand inline-flex h-9 items-center rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-4",
                   active
-                    ? "bg-brand-ink text-white"
+                    ? "bg-brand text-slate-900"
                     : "text-slate-600 hover:text-slate-900"
                 )}
                 key={kind ?? "all"}
@@ -219,7 +219,7 @@ function CatalogPage() {
             </p>
             {hasFilters ? (
               <Link
-                className="bg-brand-ink mt-6 inline-flex h-11 items-center rounded-full px-6 font-semibold text-white transition-colors hover:bg-slate-900"
+                className="bg-brand mt-6 inline-flex h-11 items-center rounded-full px-6 font-semibold text-slate-900 transition-colors hover:bg-slate-900 hover:text-white"
                 to="/products"
               >
                 Ver todo el catálogo

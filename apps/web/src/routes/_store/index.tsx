@@ -171,7 +171,7 @@ function HomePage() {
             </p>
             <div className="flex flex-col gap-3 sm:flex-row">
               <Link
-                className="bg-brand-ink focus-visible:outline-brand inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 font-semibold text-white transition-colors hover:bg-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="bg-brand focus-visible:outline-brand inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 font-semibold text-slate-900 transition-colors hover:bg-slate-900 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
                 to="/products"
               >
                 Explorar la tienda
@@ -214,13 +214,13 @@ function HomePage() {
             ))}
             <li>
               <Link
-                className="group bg-brand-ink focus-visible:outline-brand flex aspect-square flex-col justify-end rounded-2xl p-5 text-white focus-visible:outline-2 focus-visible:outline-offset-4 sm:aspect-[4/3]"
+                className="group bg-brand focus-visible:outline-brand flex aspect-square flex-col justify-end rounded-2xl p-5 text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-4 sm:aspect-[4/3]"
                 to="/products"
               >
                 <span className="font-display text-xl leading-tight font-bold md:text-2xl">
                   Todo el catálogo
                 </span>
-                <span className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-white/90">
+                <span className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-800">
                   Ver todo
                   <ArrowRightIcon
                     aria-hidden
@@ -315,12 +315,12 @@ function HomePage() {
 
       {env.VITE_NEWSLETTER_ENABLED ? (
         <section className={`${container} py-16 md:py-24`}>
-          <div className="bg-brand-ink flex flex-col items-start gap-8 rounded-2xl p-8 text-white md:flex-row md:items-center md:justify-between md:p-12">
+          <div className="bg-brand flex flex-col items-start gap-8 rounded-2xl p-8 text-slate-900 md:flex-row md:items-center md:justify-between md:p-12">
             <div className="max-w-xl space-y-2">
               <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
                 Únete a la comunidad Patche
               </h2>
-              <p className="text-white/85">
+              <p className="text-slate-800">
                 Obtén 10% de descuento en tu primera compra y entérate de nuevos
                 productos y descargables.
               </p>

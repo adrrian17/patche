@@ -191,7 +191,7 @@ export function SiteHeader({
 }) {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur supports-backdrop-filter:bg-white/85">
-      <p className="bg-brand-ink px-4 py-1.5 text-center text-xs font-medium text-white">
+      <p className="bg-brand px-4 py-1.5 text-center text-xs font-medium text-slate-900">
         Envío a todo México con tarifa fija.{" "}
         <span className="hidden sm:inline">
           Tus descargas digitales quedan listas al pagar.

@@ -8,8 +8,8 @@
   --font-display: "Quicksand Variable", sans-serif;
   --font-body: "Outfit Variable", sans-serif;
   --color-brand: #38a396;
-  /* Darker teal for text and bars: AA on white and under white text. */
-  --color-brand-ink: #1d6b62;
+  /* Logo teal (#008d7e) darkened just enough for AA on white, mint and under white text. */
+  --color-brand-ink: #007a6d;
   /* Input and control outlines: 3:1 against white for WCAG 1.4.11. */
   --color-field: #8391a3;
   --color-mustard: #e9b44c;
@@ -73,8 +73,9 @@ body:has(.storefront) {
 }
 
 .storefront {
-  /* brand-ink keeps white button text at AA contrast. */
-  --primary: #1d6b62;
+  /* Logo teal fill; dark text on it is 6:1 (white would be 3:1). */
+  --primary: var(--color-brand);
+  --primary-foreground: #0f172a;
   --ring: #38a396;
 }
 
