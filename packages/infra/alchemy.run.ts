@@ -170,7 +170,11 @@ export default Alchemy.Stack(
 
     if (pullRequest) {
       const { issueNumber, owner, repository } = previewCommentTarget();
-      const sha = process.env.GITHUB_SHA?.slice(0, 7) ?? "unknown";
+
+      // On pull_request, GITHUB_SHA is GitHub's test merge commit, so CI passes the PR head in PR_HEAD_SHA.
+      const sha =
+        (process.env.PR_HEAD_SHA ?? process.env.GITHUB_SHA)?.slice(0, 7) ??
+        "unknown";
 
       yield* GitHub.Comment("preview-comment", {
         // Closing the PR destroys the stage and removes this comment with it.
