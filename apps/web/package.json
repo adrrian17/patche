@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "vp build",
-    "check-types": "tsgo --noEmit",
+    "check-types": "tsr generate && tsgo --noEmit",
     "seed:storefront": "node scripts/seed-storefront/seed.ts",
     "serve": "vp preview",
     "test:e2e": "APP_ENV=e2e varlock run -- playwright test",
@@ -41,6 +41,7 @@
     "@cloudflare/vitest-plugin": "^1.1.13",
     "@playwright/test": "^1.63.0",
     "@tanstack/react-router-devtools": "^1.167.0",
+    "@tanstack/router-cli": "^1.168.1",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "^6.0.4",
