@@ -31,15 +31,30 @@ import {
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { getAdminDashboard } from "@/functions/admin-dashboard";
 
-export const Route = createFileRoute("/admin/")({
-  component: AdminDashboardPage,
-});
+function MetricCard({ icon: Icon, label, value }: MetricCardProps) {
+  return (
+    <Card className="@container/card rounded-xl shadow-sm">
+      <CardHeader className="flex! flex-row items-center justify-between gap-3 pb-2">
+        <CardDescription>{label}</CardDescription>
+        <span className="bg-accent text-accent-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
+          <Icon aria-hidden="true" className="size-4" />
+        </span>
+      </CardHeader>
+      <CardContent>
+        <p className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+          {value ?? "—"}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
 
 function AdminDashboardPage() {
   const dashboard = useQuery({
     queryFn: () => getAdminDashboard(),
     queryKey: ["admin", "dashboard"],
   });
+
   return (
     <>
       <AdminPageHeader icon={LayoutDashboardIcon} title="Inicio" />
@@ -122,26 +137,12 @@ function AdminDashboardPage() {
   );
 }
 
+export const Route = createFileRoute("/admin/")({
+  component: AdminDashboardPage,
+});
+
 interface MetricCardProps {
   icon: typeof ReceiptTextIcon;
   label: string;
   value: number | undefined;
-}
-
-function MetricCard({ icon: Icon, label, value }: MetricCardProps) {
-  return (
-    <Card className="@container/card rounded-xl shadow-sm">
-      <CardHeader className="flex! flex-row items-center justify-between gap-3 pb-2">
-        <CardDescription>{label}</CardDescription>
-        <span className="bg-accent text-accent-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
-          <Icon aria-hidden="true" className="size-4" />
-        </span>
-      </CardHeader>
-      <CardContent>
-        <p className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-          {value ?? "—"}
-        </p>
-      </CardContent>
-    </Card>
-  );
 }

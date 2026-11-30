@@ -3,23 +3,25 @@ import path from "node:path";
 
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import type { D1Migration } from "@cloudflare/vitest-plugin";
-import { defineConfig } from "vitest/config";
+import { defineConfig } from "vite-plus";
 
 async function readPatcheMigrations() {
   const migrationsPath = path.resolve(
     import.meta.dirname,
     "../../packages/db/src/migrations"
   );
+
   const entries = await readdir(migrationsPath, { withFileTypes: true });
   const directories = entries.filter((entry) => entry.isDirectory());
   // Migration order is significant; this array is local and safe to mutate.
-  // oxlint-disable-next-line unicorn/no-array-sort
   directories.sort((left, right) => left.name.localeCompare(right.name));
+
   const migrations = await Promise.all(
     directories.map(async (directory) => {
       const [migration] = await readD1Migrations(
         path.join(migrationsPath, directory.name)
       );
+
       return migration
         ? { ...migration, name: `${directory.name}.sql` }
         : undefined;

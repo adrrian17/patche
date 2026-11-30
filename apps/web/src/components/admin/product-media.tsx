@@ -46,6 +46,7 @@ import { errorMessage } from "@/lib/errors";
 import { formatFileSize } from "@/lib/format";
 
 type ProductData = Awaited<ReturnType<typeof getAdminProduct>>;
+
 type ProductMedia = ProductData["media"][number];
 
 interface PendingUpload {
@@ -79,9 +80,11 @@ function uploadButtonLabel(count: number, isUploading: boolean) {
   if (isUploading) {
     return "Subiendo…";
   }
+
   if (count === 1) {
     return "Subir 1 imagen";
   }
+
   return `Subir ${count} imágenes`;
 }
 
@@ -95,6 +98,7 @@ async function saveMediaOrder(
     queryKey,
     (current) => current && { ...current, media: reordered }
   );
+
   try {
     await reorderProductMedia({
       data: { ids: reordered.map(({ id }) => id), productId },
@@ -120,6 +124,7 @@ async function saveMediaAlt(
   if (alt === item.alt) {
     return;
   }
+
   const queryKey = productQueryKey(productId);
   queryClient.setQueryData<ProductData>(
     queryKey,
@@ -131,6 +136,7 @@ async function saveMediaAlt(
         ),
       }
   );
+
   try {
     await updateProductMediaAlt({ data: { alt, id: item.id } });
   } catch (error) {
@@ -151,6 +157,7 @@ async function deleteMedia(
   id: string
 ) {
   const queryKey = productQueryKey(productId);
+
   try {
     await deleteProductMedia({ data: { id } });
     toast.success("Imagen eliminada");
@@ -162,6 +169,7 @@ async function deleteMedia(
       )
     );
   }
+
   await queryClient.invalidateQueries({ queryKey });
 }
 
@@ -172,21 +180,25 @@ async function uploadMedia(
   onUploaded: (upload: PendingUpload) => void
 ) {
   let uploaded = 0;
+
   try {
     for (const upload of uploads) {
       const body = new FormData();
       body.set("alt", upload.alt.trim());
       body.set("file", upload.file);
       body.set("productId", productId);
+
       // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- the API assigns sort as max + 1, so parallel uploads would collide
       const response = await fetch("/api/admin/media", {
         body,
         method: "POST",
       });
+
       if (!response.ok) {
         // oxlint-disable-next-line no-await-in-loop -- the loop stops at the first failure
         throw new Error(await response.text());
       }
+
       onUploaded(upload);
       uploaded += 1;
     }
@@ -198,6 +210,7 @@ async function uploadMedia(
       )
     );
   }
+
   return uploaded;
 }
 
@@ -210,18 +223,23 @@ function MediaUploadDialog({ productId }: { productId: string }) {
 
   function addFiles(files: FileList | null) {
     const selected = [...(files ?? [])];
+
     const accepted = selected.filter((file) =>
       acceptedMediaTypes.includes(file.type)
     );
+
     if (accepted.length < selected.length) {
       toast.error("Solo se aceptan imágenes AVIF, GIF, JPEG, PNG o WebP");
     }
+
     setUploads((current) => [
       ...current,
       ...accepted.map((file) => ({
-        alt: "",
         file,
+        alt: "",
         id: crypto.randomUUID(),
+        // Revoked in removeUpload and changeOpen, which every exit path of the dialog goes through.
+        // oxlint-disable-next-line react-doctor/no-create-object-url-without-revoke -- see above.
         previewUrl: URL.createObjectURL(file),
       })),
     ]);
@@ -236,12 +254,15 @@ function MediaUploadDialog({ productId }: { productId: string }) {
     if (isUploading) {
       return;
     }
+
     if (!nextOpen) {
       for (const upload of uploads) {
         URL.revokeObjectURL(upload.previewUrl);
       }
+
       setUploads([]);
     }
+
     setOpen(nextOpen);
   }
 
@@ -253,14 +274,20 @@ function MediaUploadDialog({ productId }: { productId: string }) {
 
   async function uploadAll() {
     setIsUploading(true);
-    const uploaded = await uploadMedia(productId, uploads, removeUpload);
-    setIsUploading(false);
+
+    const uploaded = await uploadMedia(
+      productId,
+      uploads,
+      removeUpload
+    ).finally(() => setIsUploading(false));
+
     if (uploaded === uploads.length) {
       setOpen(false);
       toast.success(
         uploaded === 1 ? "Imagen añadida" : `${uploaded} imágenes añadidas`
       );
     }
+
     if (uploaded) {
       await queryClient.invalidateQueries({
         queryKey: productQueryKey(productId),
@@ -390,9 +417,11 @@ export function MediaViewer({
   onIndexChange: (index: number | null) => void;
 }) {
   const item = index === null ? undefined : media[index];
+
   if (index === null || !item) {
     return null;
   }
+
   const label = item.alt || `Imagen ${index + 1}`;
   const previous = (index - 1 + media.length) % media.length;
   const next = (index + 1) % media.length;
@@ -458,8 +487,10 @@ function DeleteMediaDialog({
 
   async function remove() {
     setIsDeleting(true);
-    await deleteMedia(queryClient, productId, item.id);
-    setIsDeleting(false);
+
+    await deleteMedia(queryClient, productId, item.id).finally(() =>
+      setIsDeleting(false)
+    );
   }
 
   return (
@@ -514,9 +545,11 @@ export function MediaManager({
 
   function move(from: number, to: number) {
     const item = media[from];
+
     if (!item || from === to || to < 0 || to >= media.length) {
       return;
     }
+
     const reordered = [...media];
     reordered.splice(from, 1);
     reordered.splice(to, 0, item);
@@ -546,6 +579,7 @@ export function MediaManager({
           >
             {media.map((item, index) => {
               const label = item.alt || `Imagen ${index + 1}`;
+
               return (
                 // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- drag is the pointer path; the grip button reorders by keyboard
                 <li
@@ -604,6 +638,7 @@ export function MediaManager({
                       className="focus-visible:ring-ring/50 -m-0.5 shrink-0 cursor-grab rounded p-0.5 outline-none focus-visible:ring-3"
                       onKeyDown={(event) => {
                         const offset = keyboardOffsets.get(event.key);
+
                         if (offset) {
                           event.preventDefault();
                           move(index, index + offset);
@@ -632,7 +667,10 @@ export function MediaManager({
                         )
                       }
                       onKeyDown={(event) => {
-                        if (event.key === "Enter") {
+                        if (
+                          event.key === "Enter" &&
+                          !event.nativeEvent.isComposing
+                        ) {
                           saveMediaAlt(
                             queryClient,
                             productId,

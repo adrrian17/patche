@@ -14,7 +14,7 @@ mkdir -p "$run"
 rm -rf "$root/packages/infra/.alchemy/state/patche/verify"
 
 cd "$root"
-APP_ENV=e2e nohup bunx varlock run -- bash -c 'cd packages/infra && exec bunx alchemy dev --stage verify' \
+APP_ENV=e2e nohup vp exec varlock run -- bash -c 'cd packages/infra && exec vp exec alchemy dev --stage verify' \
   >"$run/server.log" 2>&1 &
 echo $! >"$run/pid"
 

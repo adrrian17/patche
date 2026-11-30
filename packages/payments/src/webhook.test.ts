@@ -1,10 +1,10 @@
-import { describe, expect, test } from "bun:test";
-
 import { Stripe } from "stripe";
+import { describe, expect, it } from "vite-plus/test";
 
 import { createStripeClient, verifyWebhookEvent } from "./index";
 
 const webhookSecret = "whsec_test_secret";
+
 const payload = JSON.stringify({
   api_version: "2025-03-31.basil",
   created: 1_750_000_000,
@@ -17,9 +17,10 @@ const payload = JSON.stringify({
   type: "checkout.session.expired",
 });
 
-describe("verifyWebhookEvent", () => {
-  test("accepts a payload with a valid Stripe signature", async () => {
+describe(verifyWebhookEvent, () => {
+  it("accepts a payload with a valid Stripe signature", async () => {
     const stripe = createStripeClient("sk_test_placeholder");
+
     const signature = await Stripe.webhooks.generateTestHeaderStringAsync({
       payload,
       secret: webhookSecret,
@@ -34,7 +35,7 @@ describe("verifyWebhookEvent", () => {
     expect(event.id).toBe("evt_test");
   });
 
-  test.each([
+  it.each([
     {
       body: payload,
       name: "signed with another secret",
@@ -47,13 +48,14 @@ describe("verifyWebhookEvent", () => {
     },
   ])("rejects a payload $name", async ({ body, secret }) => {
     const stripe = createStripeClient("sk_test_placeholder");
+
     const signature = await Stripe.webhooks.generateTestHeaderStringAsync({
       payload,
       secret,
     });
 
     await expect(
-      verifyWebhookEvent(stripe, { body, secret: webhookSecret, signature })
+      verifyWebhookEvent(stripe, { secret: webhookSecret, body, signature })
     ).rejects.toBeInstanceOf(Stripe.errors.StripeSignatureVerificationError);
   });
 });

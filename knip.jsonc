@@ -1,0 +1,25 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  // Vendored agent skills are not part of the app.
+  "ignore": [".agents/**"],
+  "workspaces": {
+    "apps/web": {
+      "entry": [
+        // The TanStack Router plugin generates routeTree.gen.ts, which is not committed, and imports every route file.
+        "src/routes/**/*.{ts,tsx}",
+        // Nitro loads server plugins by directory.
+        "server/plugins/*.ts",
+        "e2e/**/*.ts",
+        "scripts/**/*.ts",
+      ],
+      // Playwright starts the Alchemy dev server through `vp exec alchemy` from packages/infra.
+      "ignoreBinaries": ["alchemy"],
+      // routeTree.gen.ts is git-ignored, so a fresh checkout such as the CI Unused code job does not have it yet.
+      "ignoreUnresolved": ["./routeTree.gen"],
+    },
+    "packages/infra": {
+      // The alchemy CLI loads this file by name.
+      "entry": ["alchemy.run.ts"],
+    },
+  },
+}

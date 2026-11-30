@@ -26,6 +26,7 @@ function getExpandableId(value: string | { id: string } | null): string | null {
   if (typeof value === "string") {
     return value;
   }
+
   return value?.id ?? null;
 }
 
@@ -39,18 +40,24 @@ export async function processStripeEvent(
         await tx.createOrder(event.data.object);
         break;
       }
+
       case "charge.refunded": {
         const charge = event.data.object;
+
         if (!charge.refunded) {
           return;
         }
+
         const paymentIntentId = getExpandableId(charge.payment_intent);
+
         if (!paymentIntentId) {
           throw new Error("El reembolso no incluye Payment Intent");
         }
+
         await tx.markRefunded(paymentIntentId);
         break;
       }
+
       case "payment_intent.payment_failed": {
         await tx.markPaymentFailed(
           event.data.object.id,
@@ -58,10 +65,12 @@ export async function processStripeEvent(
         );
         break;
       }
+
       case "checkout.session.expired": {
         await tx.releaseCheckoutSession(event.data.object.id);
         break;
       }
+
       default: {
         break;
       }

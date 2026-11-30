@@ -38,21 +38,35 @@ import { refundOrder } from "@/functions/refund-order";
 import { errorMessage } from "@/lib/errors";
 import { formatMoney } from "@/lib/format";
 
-export const Route = createFileRoute("/admin/orders/$orderId")({
-  component: OrderDetailPage,
-});
+async function downloadGrant(grantId: string): Promise<void> {
+  try {
+    const result = await createDownloadUrl({ data: { grantId } });
+    window.open(result.url, "_blank", "noopener,noreferrer");
+  } catch (error) {
+    toast.error(
+      errorMessage(
+        error instanceof Error ? error : null,
+        "No se pudo generar la descarga"
+      )
+    );
+  }
+}
 
 function OrderDetailPage() {
   const { orderId } = Route.useParams();
   const queryClient = useQueryClient();
+
   const orderQuery = useQuery({
     queryFn: () => getAdminOrder({ data: { id: orderId } }),
     queryKey: ["admin", "orders", orderId],
   });
+
   const { data } = orderQuery;
+
   if (orderQuery.isPending) {
     return <p className="text-muted-foreground text-sm">Cargando orden…</p>;
   }
+
   if (orderQuery.isError || !data) {
     return (
       <p className="text-destructive text-sm">
@@ -60,6 +74,7 @@ function OrderDetailPage() {
       </p>
     );
   }
+
   async function setFulfillment(status: "delivered" | "shipped") {
     try {
       await updateOrderFulfillment({ data: { id: orderId, status } });
@@ -78,6 +93,7 @@ function OrderDetailPage() {
       );
     }
   }
+
   async function refund() {
     try {
       await refundOrder({ data: { orderId } });
@@ -94,7 +110,9 @@ function OrderDetailPage() {
       );
     }
   }
+
   const address = data.order.shippingAddress;
+
   return (
     <>
       <AdminPageHeader
@@ -165,6 +183,7 @@ function OrderDetailPage() {
                   const grant = data.grants.find(
                     (candidate) => candidate.orderItemId === item.id
                   );
+
                   return (
                     <TableRow key={item.id}>
                       <TableCell>
@@ -266,16 +285,6 @@ function OrderDetailPage() {
   );
 }
 
-async function downloadGrant(grantId: string): Promise<void> {
-  try {
-    const result = await createDownloadUrl({ data: { grantId } });
-    window.open(result.url, "_blank", "noopener,noreferrer");
-  } catch (error) {
-    toast.error(
-      errorMessage(
-        error instanceof Error ? error : null,
-        "No se pudo generar la descarga"
-      )
-    );
-  }
-}
+export const Route = createFileRoute("/admin/orders/$orderId")({
+  component: OrderDetailPage,
+});

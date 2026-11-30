@@ -13,7 +13,7 @@ function isDefinitiveStripeRejection(error: Error): boolean {
     return false;
   }
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Stripe errors carry `statusCode` as an unknown property that must be narrowed at runtime.
   if (typeof error.statusCode !== "number") {
     return false;
   }
@@ -26,6 +26,7 @@ export const refundOrder = createServerFn({ method: "POST" })
   .validator(z.object({ orderId: z.string().min(1).max(32) }))
   .handler(async ({ data }) => {
     const db = createDb();
+
     const matchingOrder = await db
       .select({
         paymentIntentId: order.stripePaymentIntentId,
@@ -34,23 +35,29 @@ export const refundOrder = createServerFn({ method: "POST" })
       .from(order)
       .where(eq(order.id, data.orderId))
       .get();
+
     if (!matchingOrder) {
       throw new Error("Order no encontrada");
     }
+
     if (!matchingOrder.paymentIntentId) {
       throw new Error("Order sin Payment Intent");
     }
+
     if (matchingOrder.paymentStatus === "refunded") {
       return { status: "refunded" as const };
     }
+
     if (matchingOrder.paymentStatus === "refund_pending") {
       return { status: "pending" as const };
     }
+
     if (matchingOrder.paymentStatus !== "succeeded") {
       throw new Error("Solo una Order pagada admite reembolso");
     }
 
     const revokedAt = Date.now();
+
     const [claimResult] = await env.DB.batch([
       env.DB.prepare(`
         UPDATE "order"
@@ -66,11 +73,13 @@ export const refundOrder = createServerFn({ method: "POST" })
           )
       `).bind(revokedAt, data.orderId),
     ]);
+
     if (claimResult.meta.changes !== 1) {
       return { status: "pending" as const };
     }
 
     const stripe = getStripeClient();
+
     try {
       await stripe.refunds.create(
         { payment_intent: matchingOrder.paymentIntentId },
@@ -98,6 +107,7 @@ export const refundOrder = createServerFn({ method: "POST" })
           `).bind(Date.now(), data.orderId),
         ]);
       }
+
       throw error;
     }
 

@@ -92,16 +92,19 @@ const baseWebEnv = {
 
 function webEnvFor(stage: string) {
   const isProduction = stage === "production";
+
   const isE2eDev =
     Boolean(process.env.ALCHEMY_DEV) &&
     process.env.APP_ENV === "e2e" &&
     !isProduction;
+
   const env = {
     ...baseWebEnv,
     // Local R2 has no S3 endpoint, so `alchemy dev` uploads Digital Files through the Worker.
     DIGITAL_UPLOAD_TRANSPORT:
       process.env.ALCHEMY_DEV && !isProduction ? "worker" : "presigned",
   };
+
   if (isE2eDev) {
     return {
       ...env,
@@ -109,6 +112,7 @@ function webEnvFor(stage: string) {
       E2E_SEED_TOKEN: process.env.E2E_SEED_TOKEN ?? "",
     };
   }
+
   // Preview seeding exists only on `pr-<number>` stages deployed with APP_ENV=preview, never in production.
   if (
     isPreviewStage(stage) &&
@@ -121,6 +125,7 @@ function webEnvFor(stage: string) {
       PREVIEW_SEED_TOKEN: Redacted.make(process.env.PREVIEW_SEED_TOKEN ?? ""),
     };
   }
+
   return env;
 }
 
@@ -165,7 +170,11 @@ export default Alchemy.Stack(
 
     if (pullRequest) {
       const { issueNumber, owner, repository } = previewCommentTarget();
-      const sha = process.env.GITHUB_SHA?.slice(0, 7) ?? "unknown";
+
+      // On pull_request, GITHUB_SHA is GitHub's test merge commit, so CI passes the PR head in PR_HEAD_SHA.
+      const sha =
+        (process.env.PR_HEAD_SHA ?? process.env.GITHUB_SHA)?.slice(0, 7) ??
+        "unknown";
 
       yield* GitHub.Comment("preview-comment", {
         // Closing the PR destroys the stage and removes this comment with it.

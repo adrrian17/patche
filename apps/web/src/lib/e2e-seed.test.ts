@@ -1,21 +1,21 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { e2eSeedActionSchema, isAuthorizedE2eSeedRequest } from "./e2e-seed";
 
 const validToken = "e2e-token-0123456789abcdef";
 
-describe("isAuthorizedE2eSeedRequest", () => {
-  test("accepts requests only in e2e with a matching token", () => {
+describe(isAuthorizedE2eSeedRequest, () => {
+  it("accepts requests only in e2e with a matching token", () => {
     expect(
       isAuthorizedE2eSeedRequest({
         appEnv: "e2e",
         expectedToken: validToken,
         providedToken: validToken,
       })
-    ).toBe(true);
+    ).toBeTruthy();
   });
 
-  test("refuses every non-e2e environment even with a matching token", () => {
+  it("refuses every non-e2e environment even with a matching token", () => {
     for (const appEnv of [
       "production",
       "preview",
@@ -29,23 +29,23 @@ describe("isAuthorizedE2eSeedRequest", () => {
           expectedToken: validToken,
           providedToken: validToken,
         })
-      ).toBe(false);
+      ).toBeFalsy();
     }
   });
 
-  test("refuses missing or short server tokens", () => {
+  it("refuses missing or short server tokens", () => {
     for (const expectedToken of [undefined, "", "too-short"]) {
       expect(
         isAuthorizedE2eSeedRequest({
           appEnv: "e2e",
-          expectedToken,
           providedToken: expectedToken ?? "",
+          expectedToken,
         })
-      ).toBe(false);
+      ).toBeFalsy();
     }
   });
 
-  test("refuses missing, different-length, or mismatched caller tokens", () => {
+  it("refuses missing, different-length, or mismatched caller tokens", () => {
     for (const providedToken of [
       null,
       undefined,
@@ -59,19 +59,19 @@ describe("isAuthorizedE2eSeedRequest", () => {
           expectedToken: validToken,
           providedToken,
         })
-      ).toBe(false);
+      ).toBeFalsy();
     }
   });
 });
 
-describe("e2eSeedActionSchema", () => {
-  test("parses every supported action with defaults", () => {
+describe("E2E seed action schema", () => {
+  it("parses every supported action with defaults", () => {
     expect(
       e2eSeedActionSchema.parse({
         action: "promote-admin",
         email: "admin@e2e.patche.test",
       })
-    ).toEqual({
+    ).toStrictEqual({
       action: "promote-admin",
       email: "admin@e2e.patche.test",
     });
@@ -81,7 +81,7 @@ describe("e2eSeedActionSchema", () => {
         action: "remove-credential",
         email: "legacy@e2e.patche.test",
       })
-    ).toEqual({
+    ).toStrictEqual({
       action: "remove-credential",
       email: "legacy@e2e.patche.test",
     });
@@ -91,12 +91,14 @@ describe("e2eSeedActionSchema", () => {
         action: "seed-product",
         name: "Libreta",
       })
-    ).toEqual({
+    ).toStrictEqual({
       action: "seed-product",
       name: "Libreta",
       status: "draft",
     });
+  });
 
+  it("parses variant, stock, and order actions with defaults", () => {
     expect(
       e2eSeedActionSchema.parse({
         action: "seed-variant",
@@ -104,7 +106,7 @@ describe("e2eSeedActionSchema", () => {
         priceAmount: 25_000,
         productId: "prod_1",
       })
-    ).toEqual({
+    ).toStrictEqual({
       action: "seed-variant",
       name: "Tapa dura",
       priceAmount: 25_000,
@@ -117,7 +119,7 @@ describe("e2eSeedActionSchema", () => {
         quantity: 3,
         variantId: "var_1",
       })
-    ).toEqual({
+    ).toStrictEqual({
       action: "seed-stock",
       quantity: 3,
       reason: "received",
@@ -149,17 +151,17 @@ describe("e2eSeedActionSchema", () => {
     });
   });
 
-  test("rejects unknown actions and invalid inputs", () => {
+  it("rejects unknown actions and invalid inputs", () => {
     expect(
       e2eSeedActionSchema.safeParse({ action: "drop-database" }).success
-    ).toBe(false);
+    ).toBeFalsy();
     expect(
       e2eSeedActionSchema.safeParse({
         action: "seed-stock",
         quantity: 0,
         variantId: "var_1",
       }).success
-    ).toBe(false);
+    ).toBeFalsy();
     expect(
       e2eSeedActionSchema.safeParse({
         action: "seed-order",
@@ -169,6 +171,6 @@ describe("e2eSeedActionSchema", () => {
         paymentStatus: "succeeded",
         shippingAmount: 0,
       }).success
-    ).toBe(false);
+    ).toBeFalsy();
   });
 });

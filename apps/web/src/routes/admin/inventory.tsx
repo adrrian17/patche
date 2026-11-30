@@ -25,15 +25,12 @@ import { listInventory } from "@/functions/inventory";
 import { formatDate } from "@/lib/format";
 import { movementReasonLabels } from "@/lib/labels";
 
-export const Route = createFileRoute("/admin/inventory")({
-  component: InventoryPage,
-});
-
 function InventoryPage() {
   const inventory = useQuery({
     queryFn: () => listInventory(),
     queryKey: ["admin", "inventory"],
   });
+
   return (
     <>
       <AdminPageHeader
@@ -115,3 +112,7 @@ function InventoryPage() {
     </>
   );
 }
+
+export const Route = createFileRoute("/admin/inventory")({
+  component: InventoryPage,
+});

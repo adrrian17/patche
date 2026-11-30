@@ -20,6 +20,7 @@ export const paymentStatuses = [
   "refund_pending",
   "refunded",
 ] as const;
+
 export const fulfillmentStatuses = [
   "unfulfilled",
   "shipped",

@@ -13,6 +13,7 @@ export const listInventory = createServerFn({ method: "GET" })
   .middleware([adminMiddleware])
   .handler(async () => {
     const db = createDb();
+
     const [variants, movements] = await Promise.all([
       db
         .select({
@@ -64,11 +65,13 @@ export const createStockMovement = createServerFn({ method: "POST" })
     if (data.quantity === 0) {
       throw new Error("La cantidad no puede ser 0");
     }
+
     if (data.reason !== "adjusted" && data.quantity < 0) {
       throw new Error("Received y Returned requieren una cantidad positiva");
     }
 
     const db = createDb();
+
     const physicalVariant = await db
       .select({ id: variant.id })
       .from(variant)
@@ -80,6 +83,7 @@ export const createStockMovement = createServerFn({ method: "POST" })
         )
       )
       .get();
+
     if (!physicalVariant) {
       throw new Error("Variant física no encontrada");
     }
@@ -94,8 +98,10 @@ export const createStockMovement = createServerFn({ method: "POST" })
       })
       .returning()
       .get();
+
     if (!movement) {
       throw new Error("No se pudo registrar el movimiento");
     }
+
     return movement;
   });

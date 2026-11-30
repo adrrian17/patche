@@ -11,61 +11,6 @@ import { listStoreCategories, listStoreProducts } from "@/functions/storefront";
 import type { StoreImage } from "@/functions/storefront";
 import { handleNewsletterSubmit } from "@/lib/newsletter";
 
-export const Route = createFileRoute("/_store/")({
-  component: HomePage,
-  loader: async () => {
-    const [products, categories, homeImages] = await Promise.all([
-      // The whole catalog, so the digital row and category tiles see every Product.
-      listStoreProducts({ data: {} }),
-      listStoreCategories(),
-      getHomeImages(),
-    ]);
-    // Newest in-stock physical Products, one per category so the row shows range.
-    const newest: typeof products = [];
-    const seen = new Set<string | null>();
-    for (const item of products) {
-      const available = item.kinds.includes("physical") && !item.soldOut;
-      if (available && !seen.has(item.category) && newest.length < 4) {
-        seen.add(item.category);
-        newest.push(item);
-      }
-    }
-    const digital = products
-      .filter(({ kinds }) => kinds.length === 1 && kinds[0] === "digital")
-      .slice(0, 4);
-    // Each category tile borrows the image of its newest Product.
-    const categoryTiles = categories.flatMap((category) => {
-      const inCategory = products.filter(
-        (item) => item.category === category.name
-      );
-      const image = inCategory.find((item) => item.image)?.image ?? null;
-      return inCategory.length > 0
-        ? [{ ...category, count: inCategory.length, image }]
-        : [];
-    });
-    return { categoryTiles, digital, homeImages, newest };
-  },
-});
-
-const container = "mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8";
-
-const collections = [
-  {
-    cta: "Ver washi tapes",
-    description: "Patrones para decorar páginas, sobres y cajas.",
-    q: "washi",
-    slot: "washi",
-    title: "Washi tapes",
-  },
-  {
-    cta: "Ver plumas",
-    description: "Tinta que se desliza y no mancha la hoja.",
-    q: "plumas",
-    slot: "pens",
-    title: "Escritura fina",
-  },
-] as const;
-
 // An empty slot (a fresh stage before the Admin uploads) shows a tinted panel instead of a broken image.
 // Decorative: an uploaded photo can show anything, and the adjacent copy already names each block.
 function HomeImage({
@@ -359,3 +304,66 @@ function HomePage() {
     </>
   );
 }
+
+export const Route = createFileRoute("/_store/")({
+  component: HomePage,
+  loader: async () => {
+    const [products, categories, homeImages] = await Promise.all([
+      // The whole catalog, so the digital row and category tiles see every Product.
+      listStoreProducts({ data: {} }),
+      listStoreCategories(),
+      getHomeImages(),
+    ]);
+
+    // Newest in-stock physical Products, one per category so the row shows range.
+    const newest: typeof products = [];
+    const seen = new Set<string | null>();
+
+    for (const item of products) {
+      const available = item.kinds.includes("physical") && !item.soldOut;
+
+      if (available && !seen.has(item.category) && newest.length < 4) {
+        seen.add(item.category);
+        newest.push(item);
+      }
+    }
+
+    const digital = products
+      .filter(({ kinds }) => kinds.length === 1 && kinds[0] === "digital")
+      .slice(0, 4);
+
+    // Each category tile borrows the image of its newest Product.
+    const categoryTiles = categories.flatMap((category) => {
+      const inCategory = products.filter(
+        (item) => item.category === category.name
+      );
+
+      const image = inCategory.find((item) => item.image)?.image ?? null;
+
+      return inCategory.length > 0
+        ? [{ ...category, count: inCategory.length, image }]
+        : [];
+    });
+
+    return { categoryTiles, digital, homeImages, newest };
+  },
+});
+
+const container = "mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8";
+
+const collections = [
+  {
+    cta: "Ver washi tapes",
+    description: "Patrones para decorar páginas, sobres y cajas.",
+    q: "washi",
+    slot: "washi",
+    title: "Washi tapes",
+  },
+  {
+    cta: "Ver plumas",
+    description: "Tinta que se desliza y no mancha la hoja.",
+    q: "plumas",
+    slot: "pens",
+    title: "Escritura fina",
+  },
+] as const;

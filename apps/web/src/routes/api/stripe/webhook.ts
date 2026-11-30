@@ -11,16 +11,18 @@ export const Route = createFileRoute("/api/stripe/webhook")({
     handlers: {
       POST: async ({ request }) => {
         const signature = request.headers.get("stripe-signature");
+
         if (!signature) {
           return new Response("Missing Stripe-Signature", { status: 400 });
         }
 
         const body = await request.text();
         let event;
+
         try {
           event = await verifyWebhookEvent(getStripeClient(), {
-            body,
             secret: env.STRIPE_WEBHOOK_SECRET,
+            body,
             signature,
           });
         } catch {
@@ -29,16 +31,19 @@ export const Route = createFileRoute("/api/stripe/webhook")({
 
         try {
           const result = await processStripeEvent(event, createWebhookStore());
+
           return Response.json({ received: true, result });
         } catch (error) {
           // SAFETY: evlog attaches an AuditableLogger to the Nitro request context.
           const logger = getRequest().context?.log as
             | AuditableLogger
             | undefined;
+
           logger?.error(
             error instanceof Error ? error : new Error(String(error)),
             { step: "stripe_webhook" }
           );
+
           return new Response("Webhook processing failed", { status: 500 });
         }
       },

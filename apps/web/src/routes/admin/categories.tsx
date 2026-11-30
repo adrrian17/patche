@@ -36,16 +36,93 @@ const categorySchema = z.object({
   name: z.string().trim().min(1, "Escribe un nombre"),
 });
 
-export const Route = createFileRoute("/admin/categories")({
-  component: CategoriesPage,
-});
+function CategoryRow({ item, queryClient }: CategoryRowProps) {
+  const form = useForm({
+    defaultValues: { name: item.name },
+    onSubmit: async ({ value }) => {
+      try {
+        await updateCategory({ data: { id: item.id, ...value } });
+        await queryClient.invalidateQueries({
+          queryKey: ["admin", "categories"],
+        });
+        toast.success("Categoría actualizada");
+      } catch (error) {
+        toast.error(
+          errorMessage(
+            error instanceof Error ? error : null,
+            "No se pudo actualizar"
+          )
+        );
+      }
+    },
+    validators: { onSubmit: categorySchema },
+  });
+
+  async function remove() {
+    try {
+      await deleteCategory({ data: { id: item.id } });
+      await queryClient.invalidateQueries({
+        queryKey: ["admin", "categories"],
+      });
+      toast.success("Categoría eliminada");
+    } catch (error) {
+      toast.error(
+        errorMessage(
+          error instanceof Error ? error : null,
+          "No se pudo eliminar"
+        )
+      );
+    }
+  }
+
+  return (
+    <TableRow>
+      <TableCell>
+        <form.Field name="name">
+          {(field) => (
+            <Input
+              aria-label={`Nombre de ${item.name}`}
+              value={field.state.value}
+              onChange={(event) => field.handleChange(event.target.value)}
+            />
+          )}
+        </form.Field>
+      </TableCell>
+      <TableCell>
+        <span className="font-mono text-sm">/{item.slug}</span>
+      </TableCell>
+      <TableCell>
+        <div className="flex justify-end gap-1">
+          <Button
+            aria-label={`Guardar ${item.name}`}
+            onClick={() => form.handleSubmit()}
+            size="icon-sm"
+            variant="ghost"
+          >
+            <SaveIcon />
+          </Button>
+          <Button
+            aria-label={`Eliminar ${item.name}`}
+            onClick={remove}
+            size="icon-sm"
+            variant="destructive"
+          >
+            <Trash2Icon />
+          </Button>
+        </div>
+      </TableCell>
+    </TableRow>
+  );
+}
 
 function CategoriesPage() {
   const queryClient = useQueryClient();
+
   const categories = useQuery({
     queryFn: () => listCategories(),
     queryKey: ["admin", "categories"],
   });
+
   return (
     <>
       <AdminPageHeader
@@ -118,84 +195,11 @@ function CategoriesPage() {
   );
 }
 
+export const Route = createFileRoute("/admin/categories")({
+  component: CategoriesPage,
+});
+
 interface CategoryRowProps {
   item: { id: string; name: string; slug: string };
   queryClient: ReturnType<typeof useQueryClient>;
-}
-
-function CategoryRow({ item, queryClient }: CategoryRowProps) {
-  const form = useForm({
-    defaultValues: { name: item.name },
-    onSubmit: async ({ value }) => {
-      try {
-        await updateCategory({ data: { id: item.id, ...value } });
-        await queryClient.invalidateQueries({
-          queryKey: ["admin", "categories"],
-        });
-        toast.success("Categoría actualizada");
-      } catch (error) {
-        toast.error(
-          errorMessage(
-            error instanceof Error ? error : null,
-            "No se pudo actualizar"
-          )
-        );
-      }
-    },
-    validators: { onSubmit: categorySchema },
-  });
-  async function remove() {
-    try {
-      await deleteCategory({ data: { id: item.id } });
-      await queryClient.invalidateQueries({
-        queryKey: ["admin", "categories"],
-      });
-      toast.success("Categoría eliminada");
-    } catch (error) {
-      toast.error(
-        errorMessage(
-          error instanceof Error ? error : null,
-          "No se pudo eliminar"
-        )
-      );
-    }
-  }
-  return (
-    <TableRow>
-      <TableCell>
-        <form.Field name="name">
-          {(field) => (
-            <Input
-              aria-label={`Nombre de ${item.name}`}
-              value={field.state.value}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-          )}
-        </form.Field>
-      </TableCell>
-      <TableCell>
-        <span className="font-mono text-sm">/{item.slug}</span>
-      </TableCell>
-      <TableCell>
-        <div className="flex justify-end gap-1">
-          <Button
-            aria-label={`Guardar ${item.name}`}
-            onClick={() => form.handleSubmit()}
-            size="icon-sm"
-            variant="ghost"
-          >
-            <SaveIcon />
-          </Button>
-          <Button
-            aria-label={`Eliminar ${item.name}`}
-            onClick={remove}
-            size="icon-sm"
-            variant="destructive"
-          >
-            <Trash2Icon />
-          </Button>
-        </div>
-      </TableCell>
-    </TableRow>
-  );
 }

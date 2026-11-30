@@ -12,6 +12,7 @@ function trackConsoleErrors(page: Page) {
     }
   });
   page.on("pageerror", (error) => errors.push(error.message));
+
   return errors;
 }
 
@@ -48,6 +49,8 @@ test("the hydrated Home and footer match, without errors or gaps", async ({
 }, testInfo) => {
   const errors = trackConsoleErrors(page);
   await page.setViewportSize({ height: 900, width: 1280 });
+  // TanStack Start sets no hydration-complete marker, so network idle is the readiness signal this test relies on.
+  // oxlint-disable-next-line sonarjs/no-networkidle-wait -- see above.
   await page.goto("/", { waitUntil: "networkidle" });
 
   await expect(page.locator("#home-newsletter-email")).toHaveCount(count);
@@ -61,13 +64,16 @@ test("the hydrated Home and footer match, without errors or gaps", async ({
   );
 
   const sections = await page.locator("main section").all();
+
   const rendered = await Promise.all(
     sections.map(async (section) => {
       const box = await section.boundingBox();
       const text = await section.textContent();
+
       return { height: box?.height ?? 0, text: (text ?? "").trim() };
     })
   );
+
   for (const { height, text } of rendered) {
     expect(text).not.toBe("");
     expect(height).toBeGreaterThan(0);
@@ -93,6 +99,8 @@ if (newsletterFlagOn) {
   test("the enabled newsletter forms keep their placeholder handler", async ({
     page,
   }) => {
+    // Wait for the page to settle before the first fill; the retry below covers the rest of hydration.
+    // oxlint-disable-next-line sonarjs/no-networkidle-wait -- no hydration-complete marker exists to wait on instead.
     await page.goto("/", { waitUntil: "networkidle" });
     const input = page.locator("#home-newsletter-email");
     // A submit before hydration reloads the page, so retry until the handler runs.

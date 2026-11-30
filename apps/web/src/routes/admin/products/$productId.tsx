@@ -76,86 +76,6 @@ import { errorMessage } from "@/lib/errors";
 import { formatFileSize, formatMoney } from "@/lib/format";
 import { productStatusLabels } from "@/lib/labels";
 
-export const Route = createFileRoute("/admin/products/$productId")({
-  component: ProductDetailPage,
-});
-
-function ProductDetailPage() {
-  const { productId } = Route.useParams();
-  const product = useQuery({
-    queryFn: () => getAdminProduct({ data: { id: productId } }),
-    queryKey: ["admin", "products", productId],
-  });
-  const categories = useQuery({
-    queryFn: () => listCategories(),
-    queryKey: ["admin", "categories"],
-  });
-  if (product.isPending) {
-    return <p className="text-muted-foreground text-sm">Cargando producto…</p>;
-  }
-  if (product.isError || !product.data) {
-    return (
-      <p className="text-destructive text-sm">
-        No se pudo encontrar o cargar el producto.
-      </p>
-    );
-  }
-  return (
-    <>
-      <AdminPageHeader
-        actions={
-          <Link
-            className={buttonVariants({ variant: "outline" })}
-            to="/admin/products"
-          >
-            <ArrowLeftIcon data-icon="inline-start" />
-            Catálogo
-          </Link>
-        }
-        eyebrow="Producto"
-        title={
-          <>
-            {product.data.product.name}
-            <StatusBadge
-              className="px-3 py-1 text-sm"
-              status={product.data.product.status}
-            />
-          </>
-        }
-      />
-      <ProductBasics categories={categories.data ?? []} data={product.data} />
-      <MediaManager
-        media={product.data.media}
-        productId={product.data.product.id}
-      />
-      <VariantManager data={product.data} />
-    </>
-  );
-}
-
-type ProductData = Awaited<ReturnType<typeof getAdminProduct>>;
-
-interface NewVariantValues {
-  kind: "digital" | "physical";
-  lowStockThreshold: number;
-  name: string;
-  priceAmount: number;
-  sku: string;
-}
-
-const newVariantDefaults: NewVariantValues = {
-  kind: "physical",
-  lowStockThreshold: 5,
-  name: "",
-  priceAmount: 0,
-  sku: "",
-};
-
-const variantKindLabels = {
-  digital: "Digital",
-  physical: "Físico",
-} satisfies Record<string, string>;
-
 function ProductBasics({
   categories,
   data,
@@ -165,8 +85,10 @@ function ProductBasics({
 }) {
   const queryClient = useQueryClient();
   const { product } = data;
+
   const initialStatus: "active" | "draft" =
     product.status === "active" ? "active" : "draft";
+
   const form = useForm({
     defaultValues: {
       categoryId: product.categoryId ?? "none",
@@ -197,7 +119,9 @@ function ProductBasics({
       }
     },
   });
+
   const router = useRouter();
+
   async function archive() {
     try {
       await archiveProduct({ data: { id: product.id } });
@@ -213,6 +137,7 @@ function ProductBasics({
       );
     }
   }
+
   return (
     <Card className="rounded-xl shadow-sm">
       <CardHeader>
@@ -355,60 +280,6 @@ function ProductBasics({
   );
 }
 
-function VariantManager({ data }: { data: ProductData }) {
-  return (
-    <Card className="rounded-xl shadow-sm">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base font-semibold">
-          <LayersIcon aria-hidden="true" className="text-primary size-4" />
-          Variantes
-        </CardTitle>
-        <CardDescription>
-          El precio se puede cambiar cuando lo necesites.
-        </CardDescription>
-        <CardAction>
-          <NewVariantDialog productId={data.product.id} />
-        </CardAction>
-      </CardHeader>
-      <CardContent>
-        {data.variants.length ? (
-          <div className="grid gap-4 lg:grid-cols-2">
-            {data.variants.map((item) => (
-              <VariantCard
-                item={item}
-                key={item.id}
-                productId={data.product.id}
-              />
-            ))}
-          </div>
-        ) : (
-          <p className="text-muted-foreground text-sm">
-            Este producto todavía no tiene variantes.
-          </p>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-function NewVariantDialog({ productId }: { productId: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <Dialog onOpenChange={setOpen} open={open}>
-      <DialogTrigger render={<Button />}>
-        <PlusIcon data-icon="inline-start" />
-        Nueva variante
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Nueva variante</DialogTitle>
-        </DialogHeader>
-        <NewVariantForm onDone={() => setOpen(false)} productId={productId} />
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 // Lives inside DialogContent, so it mounts fresh every time the dialog opens.
 function NewVariantForm({
   onDone,
@@ -418,6 +289,7 @@ function NewVariantForm({
   productId: string;
 }) {
   const queryClient = useQueryClient();
+
   const form = useForm({
     defaultValues: newVariantDefaults,
     onSubmit: async ({ value }) => {
@@ -438,6 +310,7 @@ function NewVariantForm({
       }
     },
   });
+
   return (
     <form
       className="flex flex-col gap-6"
@@ -536,122 +409,29 @@ function NewVariantForm({
   );
 }
 
-type VariantData = ProductData["variants"][number];
-
-function VariantCard({
-  item,
-  productId,
-}: {
-  item: VariantData;
-  productId: string;
-}) {
-  const queryClient = useQueryClient();
-  const isArchived = Boolean(item.archivedAt);
-  async function toggleArchived() {
-    try {
-      await (isArchived ? unarchiveVariant : archiveVariant)({
-        data: { id: item.id },
-      });
-      await queryClient.invalidateQueries({
-        queryKey: ["admin", "products", productId],
-      });
-      toast.success(
-        isArchived ? "Variante desarchivada" : "Variante archivada"
-      );
-    } catch (error) {
-      toast.error(
-        errorMessage(
-          error instanceof Error ? error : null,
-          isArchived ? "No se pudo desarchivar" : "No se pudo archivar"
-        )
-      );
-    }
-  }
-  return (
-    <Card
-      className={
-        item.archivedAt
-          ? "ring-foreground/15 dark:ring-foreground/20 rounded-xl opacity-60 shadow-none"
-          : "ring-foreground/15 dark:ring-foreground/20 rounded-xl shadow-none"
-      }
-    >
-      <CardHeader>
-        <CardTitle className="flex items-center justify-between gap-3">
-          <span>{item.name}</span>
-          <StatusBadge status={item.archivedAt ? "archived" : "active"} />
-        </CardTitle>
-        <CardDescription>
-          {variantKindLabels[item.kind]} · {formatMoney(item.priceAmount)} ·{" "}
-          <span className="font-mono">{item.sku}</span>
-        </CardDescription>
-      </CardHeader>
-      {item.kind === "digital" ? (
-        <CardContent>
-          {item.digitalFileName && item.digitalFileSize ? (
-            <p className="text-muted-foreground flex items-center gap-2 text-sm">
-              <FileTextIcon
-                aria-hidden="true"
-                className="size-4 shrink-0 text-red-500"
-              />
-              <span className="truncate">
-                {item.digitalFileName} · {formatFileSize(item.digitalFileSize)}
-              </span>
-            </p>
-          ) : (
-            <p className="text-muted-foreground text-sm">
-              Sin archivo digital.
-            </p>
-          )}
-        </CardContent>
-      ) : null}
-      <CardFooter className="mt-auto justify-between">
-        <Button
-          onClick={toggleArchived}
-          size="sm"
-          variant={isArchived ? "outline" : "destructive"}
-        >
-          {isArchived ? (
-            <ArchiveRestoreIcon data-icon="inline-start" />
-          ) : (
-            <ArchiveIcon data-icon="inline-start" />
-          )}
-          {isArchived ? "Desarchivar" : "Archivar"}
-        </Button>
-        <EditVariantDialog item={item} productId={productId} />
-      </CardFooter>
-    </Card>
-  );
-}
-
-function EditVariantDialog({
-  item,
-  productId,
-}: {
-  item: VariantData;
-  productId: string;
-}) {
+function NewVariantDialog({ productId }: { productId: string }) {
   const [open, setOpen] = useState(false);
+
   return (
     <Dialog onOpenChange={setOpen} open={open}>
-      <DialogTrigger
-        disabled={Boolean(item.archivedAt)}
-        render={<Button size="sm" />}
-      >
-        <PencilIcon data-icon="inline-start" />
-        Editar
+      <DialogTrigger render={<Button />}>
+        <PlusIcon data-icon="inline-start" />
+        Nueva variante
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Editar {item.name}</DialogTitle>
+          <DialogTitle>Nueva variante</DialogTitle>
         </DialogHeader>
-        <EditVariantForm
-          item={item}
-          onDone={() => setOpen(false)}
-          productId={productId}
-        />
+        <NewVariantForm onDone={() => setOpen(false)} productId={productId} />
       </DialogContent>
     </Dialog>
   );
+}
+
+function requireDigitalUpload(response: Response): void {
+  if (!response.ok) {
+    throw new Error("R2 rechazó el archivo");
+  }
 }
 
 // Lives inside DialogContent, so it starts from the saved values every time it opens.
@@ -665,6 +445,7 @@ function EditVariantForm({
   productId: string;
 }) {
   const queryClient = useQueryClient();
+
   const form = useForm({
     defaultValues: {
       lowStockThreshold: item.lowStockThreshold,
@@ -679,6 +460,7 @@ function EditVariantForm({
         value.priceAmount > 100_000_000
       ) {
         toast.error("Escribe un precio válido en centavos");
+
         return;
       }
 
@@ -691,11 +473,13 @@ function EditVariantForm({
             sku: value.sku,
           },
         });
+
         if (value.priceAmount !== item.priceAmount) {
           await changeVariantPrice({
             data: { id: item.id, priceAmount: value.priceAmount },
           });
         }
+
         await queryClient.invalidateQueries({
           queryKey: ["admin", "products", productId],
         });
@@ -711,6 +495,7 @@ function EditVariantForm({
       }
     },
   });
+
   async function uploadDigital(file: File) {
     try {
       const upload = await createDigitalUploadUrl({
@@ -721,11 +506,13 @@ function EditVariantForm({
           variantId: item.id,
         },
       });
+
       const response = await fetch(upload.url, {
         body: file,
         headers: { "Content-Type": upload.contentType },
         method: "PUT",
       });
+
       requireDigitalUpload(response);
       await confirmDigitalUpload({
         data: {
@@ -745,6 +532,7 @@ function EditVariantForm({
       );
     }
   }
+
   return (
     <form
       className="flex flex-col gap-6"
@@ -823,6 +611,7 @@ function EditVariantForm({
               id={`${item.id}-file`}
               onChange={async (event) => {
                 const file = event.target.files?.[0];
+
                 if (file) {
                   await uploadDigital(file);
                 }
@@ -863,8 +652,244 @@ function EditVariantForm({
   );
 }
 
-function requireDigitalUpload(response: Response): void {
-  if (!response.ok) {
-    throw new Error("R2 rechazó el archivo");
-  }
+function EditVariantDialog({
+  item,
+  productId,
+}: {
+  item: VariantData;
+  productId: string;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Dialog onOpenChange={setOpen} open={open}>
+      <DialogTrigger
+        disabled={Boolean(item.archivedAt)}
+        render={<Button size="sm" />}
+      >
+        <PencilIcon data-icon="inline-start" />
+        Editar
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Editar {item.name}</DialogTitle>
+        </DialogHeader>
+        <EditVariantForm
+          item={item}
+          onDone={() => setOpen(false)}
+          productId={productId}
+        />
+      </DialogContent>
+    </Dialog>
+  );
 }
+
+function VariantCard({
+  item,
+  productId,
+}: {
+  item: VariantData;
+  productId: string;
+}) {
+  const queryClient = useQueryClient();
+  const isArchived = Boolean(item.archivedAt);
+
+  async function toggleArchived() {
+    try {
+      await (isArchived ? unarchiveVariant : archiveVariant)({
+        data: { id: item.id },
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["admin", "products", productId],
+      });
+      toast.success(
+        isArchived ? "Variante desarchivada" : "Variante archivada"
+      );
+    } catch (error) {
+      toast.error(
+        errorMessage(
+          error instanceof Error ? error : null,
+          isArchived ? "No se pudo desarchivar" : "No se pudo archivar"
+        )
+      );
+    }
+  }
+
+  return (
+    <Card
+      className={
+        item.archivedAt
+          ? "ring-foreground/15 dark:ring-foreground/20 rounded-xl opacity-60 shadow-none"
+          : "ring-foreground/15 dark:ring-foreground/20 rounded-xl shadow-none"
+      }
+    >
+      <CardHeader>
+        <CardTitle className="flex items-center justify-between gap-3">
+          <span>{item.name}</span>
+          <StatusBadge status={item.archivedAt ? "archived" : "active"} />
+        </CardTitle>
+        <CardDescription>
+          {variantKindLabels[item.kind]} · {formatMoney(item.priceAmount)} ·{" "}
+          <span className="font-mono">{item.sku}</span>
+        </CardDescription>
+      </CardHeader>
+      {item.kind === "digital" ? (
+        <CardContent>
+          {item.digitalFileName && item.digitalFileSize ? (
+            <p className="text-muted-foreground flex items-center gap-2 text-sm">
+              <FileTextIcon
+                aria-hidden="true"
+                className="size-4 shrink-0 text-red-500"
+              />
+              <span className="truncate">
+                {item.digitalFileName} · {formatFileSize(item.digitalFileSize)}
+              </span>
+            </p>
+          ) : (
+            <p className="text-muted-foreground text-sm">
+              Sin archivo digital.
+            </p>
+          )}
+        </CardContent>
+      ) : null}
+      <CardFooter className="mt-auto justify-between">
+        <Button
+          onClick={toggleArchived}
+          size="sm"
+          variant={isArchived ? "outline" : "destructive"}
+        >
+          {isArchived ? (
+            <ArchiveRestoreIcon data-icon="inline-start" />
+          ) : (
+            <ArchiveIcon data-icon="inline-start" />
+          )}
+          {isArchived ? "Desarchivar" : "Archivar"}
+        </Button>
+        <EditVariantDialog item={item} productId={productId} />
+      </CardFooter>
+    </Card>
+  );
+}
+
+function VariantManager({ data }: { data: ProductData }) {
+  return (
+    <Card className="rounded-xl shadow-sm">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base font-semibold">
+          <LayersIcon aria-hidden="true" className="text-primary size-4" />
+          Variantes
+        </CardTitle>
+        <CardDescription>
+          El precio se puede cambiar cuando lo necesites.
+        </CardDescription>
+        <CardAction>
+          <NewVariantDialog productId={data.product.id} />
+        </CardAction>
+      </CardHeader>
+      <CardContent>
+        {data.variants.length ? (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {data.variants.map((item) => (
+              <VariantCard
+                item={item}
+                key={item.id}
+                productId={data.product.id}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="text-muted-foreground text-sm">
+            Este producto todavía no tiene variantes.
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function ProductDetailPage() {
+  const { productId } = Route.useParams();
+
+  const product = useQuery({
+    queryFn: () => getAdminProduct({ data: { id: productId } }),
+    queryKey: ["admin", "products", productId],
+  });
+
+  const categories = useQuery({
+    queryFn: () => listCategories(),
+    queryKey: ["admin", "categories"],
+  });
+
+  if (product.isPending) {
+    return <p className="text-muted-foreground text-sm">Cargando producto…</p>;
+  }
+
+  if (product.isError || !product.data) {
+    return (
+      <p className="text-destructive text-sm">
+        No se pudo encontrar o cargar el producto.
+      </p>
+    );
+  }
+
+  return (
+    <>
+      <AdminPageHeader
+        actions={
+          <Link
+            className={buttonVariants({ variant: "outline" })}
+            to="/admin/products"
+          >
+            <ArrowLeftIcon data-icon="inline-start" />
+            Catálogo
+          </Link>
+        }
+        eyebrow="Producto"
+        title={
+          <>
+            {product.data.product.name}
+            <StatusBadge
+              className="px-3 py-1 text-sm"
+              status={product.data.product.status}
+            />
+          </>
+        }
+      />
+      <ProductBasics categories={categories.data ?? []} data={product.data} />
+      <MediaManager
+        media={product.data.media}
+        productId={product.data.product.id}
+      />
+      <VariantManager data={product.data} />
+    </>
+  );
+}
+
+export const Route = createFileRoute("/admin/products/$productId")({
+  component: ProductDetailPage,
+});
+
+type ProductData = Awaited<ReturnType<typeof getAdminProduct>>;
+
+interface NewVariantValues {
+  kind: "digital" | "physical";
+  lowStockThreshold: number;
+  name: string;
+  priceAmount: number;
+  sku: string;
+}
+
+const newVariantDefaults: NewVariantValues = {
+  kind: "physical",
+  lowStockThreshold: 5,
+  name: "",
+  priceAmount: 0,
+  sku: "",
+};
+
+const variantKindLabels = {
+  digital: "Digital",
+  physical: "Físico",
+} satisfies Record<string, string>;
+
+type VariantData = ProductData["variants"][number];

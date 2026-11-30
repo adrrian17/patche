@@ -16,22 +16,6 @@ const searchSchema = z.object({
   sort: z.enum(catalogSorts).optional(),
 });
 
-export const Route = createFileRoute("/_store/products/")({
-  component: CatalogPage,
-  validateSearch: searchSchema,
-  loaderDeps: ({ search }) => search,
-  loader: async ({ deps }) => {
-    const [products, categories] = await Promise.all([
-      listStoreProducts({ data: deps }),
-      listStoreCategories(),
-    ]);
-    return { categories, products };
-  },
-  head: () => ({ meta: [{ title: "Catálogo · Patche" }] }),
-});
-
-type CatalogSearch = z.infer<typeof searchSchema>;
-
 function omitFilter(
   search: CatalogSearch,
   filter: keyof CatalogSearch
@@ -40,23 +24,6 @@ function omitFilter(
     Object.entries(search).filter(([key]) => key !== filter)
   );
 }
-
-const sortLabels = {
-  newest: "Recientes",
-  "price-asc": "Menor precio",
-  "price-desc": "Mayor precio",
-} satisfies Record<CatalogSort, string>;
-
-const kindFilterLabels = {
-  digital: "Digitales",
-  physical: "Físicos",
-} satisfies Record<VariantKind, string>;
-
-const kindDescriptions = {
-  digital:
-    "Planners y plantillas para tablet. Los descargas desde tu cuenta al pagar.",
-  physical: "Agendas, libretas y accesorios que te enviamos a casa.",
-} satisfies Record<VariantKind, string>;
 
 function Chip({
   active,
@@ -88,16 +55,21 @@ function CatalogPage() {
   const { categories, products } = Route.useLoaderData();
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
+
   const activeCategory = categories.find(
     (category) => category.slug === search.category
   );
+
   let title = activeCategory?.name ?? "Todo el catálogo";
+
   if (search.q) {
     title = `Resultados para “${search.q}”`;
   }
+
   const description = search.kind
     ? kindDescriptions[search.kind]
     : "Papelería para planear, escribir y crear, física y digital.";
+
   const hasFilters = Boolean(search.category || search.kind || search.q);
 
   return (
@@ -142,6 +114,7 @@ function CatalogPage() {
           <legend className="sr-only">Tipo de producto</legend>
           {[undefined, ...storeKinds].map((kind) => {
             const active = search.kind === kind;
+
             return (
               <Link
                 aria-current={active ? "true" : undefined}
@@ -177,6 +150,7 @@ function CatalogPage() {
                 const sort = catalogSorts.find(
                   (value) => value === event.target.value
                 );
+
                 navigate({ search: { ...search, sort } });
               }}
               value={search.sort ?? "newest"}
@@ -231,3 +205,37 @@ function CatalogPage() {
     </div>
   );
 }
+
+export const Route = createFileRoute("/_store/products/")({
+  component: CatalogPage,
+  validateSearch: searchSchema,
+  loaderDeps: ({ search }) => search,
+  loader: async ({ deps }) => {
+    const [products, categories] = await Promise.all([
+      listStoreProducts({ data: deps }),
+      listStoreCategories(),
+    ]);
+
+    return { categories, products };
+  },
+  head: () => ({ meta: [{ title: "Catálogo · Patche" }] }),
+});
+
+type CatalogSearch = z.infer<typeof searchSchema>;
+
+const sortLabels = {
+  newest: "Recientes",
+  "price-asc": "Menor precio",
+  "price-desc": "Mayor precio",
+} satisfies Record<CatalogSort, string>;
+
+const kindFilterLabels = {
+  digital: "Digitales",
+  physical: "Físicos",
+} satisfies Record<VariantKind, string>;
+
+const kindDescriptions = {
+  digital:
+    "Planners y plantillas para tablet. Los descargas desde tu cuenta al pagar.",
+  physical: "Agendas, libretas y accesorios que te enviamos a casa.",
+} satisfies Record<VariantKind, string>;

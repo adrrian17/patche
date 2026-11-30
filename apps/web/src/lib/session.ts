@@ -1,8 +1,6 @@
 import { createAuth } from "@patche/auth";
 
-export function isAdminUser(user: {
-  role?: string | null | undefined;
-}): boolean {
+export function isAdminUser(user: { role?: string | null }): boolean {
   return user.role === "admin";
 }
 

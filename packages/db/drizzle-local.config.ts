@@ -22,7 +22,7 @@ function getLastActivity(databasePath: string): number {
 function findLocalD1Database(): string {
   if (!existsSync(localD1Directory)) {
     throw new Error(
-      "No se encontró la D1 local de Alchemy. Ejecuta `bun run dev` primero."
+      "No se encontró la D1 local de Alchemy. Ejecuta `vp run dev` primero."
     );
   }
 
@@ -43,7 +43,7 @@ function findLocalD1Database(): string {
 
   if (!latestDatabase) {
     throw new Error(
-      "Alchemy todavía no ha creado una D1 local. Ejecuta `bun run dev` primero."
+      "Alchemy todavía no ha creado una D1 local. Ejecuta `vp run dev` primero."
     );
   }
 
@@ -52,7 +52,11 @@ function findLocalD1Database(): string {
 
 export default defineConfig({
   dbCredentials: {
-    url: findLocalD1Database(),
+    // A getter, so that importing this file without a local D1 does not throw. Knip imports every config it finds,
+    // and CI has no local D1. Drizzle Kit reads the URL when it connects, and then the missing-D1 error surfaces.
+    get url() {
+      return findLocalD1Database();
+    },
   },
   dialect: "sqlite",
   schema: "./src/schema/index.ts",

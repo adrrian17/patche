@@ -16,6 +16,22 @@ export interface RouterAppContext {
   queryClient: QueryClient;
 }
 
+function RootDocument() {
+  return (
+    <html lang="es">
+      <head>
+        <HeadContent />
+      </head>
+      <body>
+        <Outlet />
+        <Toaster richColors />
+        <TanStackRouterDevtools position="bottom-left" />
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+
 export const Route = createRootRouteWithContext<RouterAppContext>()({
   server: {
     middleware: [createMiddleware().server(evlogErrorHandler)],
@@ -44,19 +60,3 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 
   component: RootDocument,
 });
-
-function RootDocument() {
-  return (
-    <html lang="es">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <Outlet />
-        <Toaster richColors />
-        <TanStackRouterDevtools position="bottom-left" />
-        <Scripts />
-      </body>
-    </html>
-  );
-}

@@ -27,15 +27,17 @@ test("lists each product with its main image and variant prices", async ({
       productId,
     }),
   ]);
+
   for (const alt of ["Portada", "Interior"]) {
     // oxlint-disable-next-line no-await-in-loop -- uploads must land in order so Portada is the main image
     const upload = await page.request.post("/api/admin/media", {
       multipart: {
-        alt,
         file: { buffer: png, mimeType: "image/png", name: `${alt}.png` },
+        alt,
         productId,
       },
     });
+
     expect(upload.ok()).toBe(true);
   }
 
@@ -52,6 +54,7 @@ test("lists each product with its main image and variant prices", async ({
         .getByRole("button", { name: /2 variantes/u })
         .click({ timeout: 2000 });
     }
+
     await expect(variants).toBeVisible({ timeout: 2000 });
   }).toPass();
   await expect(variants.getByRole("listitem")).toHaveText([

@@ -19,6 +19,7 @@ function SignInForm({
 }) {
   const [authMessage, setAuthMessage] = useState<string | null>(null);
   const continuePath = next ? `/auth/continue?next=${next}` : "/auth/continue";
+
   const form = useForm({
     defaultValues: {
       email: "",
@@ -26,12 +27,14 @@ function SignInForm({
     },
     onSubmit: async ({ value }) => {
       setAuthMessage(null);
+
       try {
         const { error: authError } = await authClient.signIn.email({
           callbackURL: new URL(continuePath, window.location.origin).href,
           email: value.email.trim().toLowerCase(),
           password: value.password,
         });
+
         if (authError) {
           if (authError.code === "EMAIL_NOT_VERIFIED") {
             setAuthMessage(
@@ -44,8 +47,10 @@ function SignInForm({
           } else {
             setAuthMessage("No pudimos iniciar sesión. Inténtalo de nuevo.");
           }
+
           return;
         }
+
         window.location.assign(continuePath);
       } catch {
         setAuthMessage("No pudimos iniciar sesión. Inténtalo de nuevo.");

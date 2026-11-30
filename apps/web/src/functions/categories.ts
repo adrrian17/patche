@@ -8,6 +8,7 @@ import { uniqueSlug } from "@/lib/slug";
 import { adminMiddleware } from "@/middleware/admin";
 
 const idSchema = z.string().min(1).max(32);
+
 const categorySchema = z.object({
   name: z.string().trim().min(1).max(100),
 });
@@ -24,22 +25,27 @@ export const createCategory = createServerFn({ method: "POST" })
   .validator(categorySchema)
   .handler(async ({ data }) => {
     const db = createDb();
+
     const slug = await uniqueSlug(data.name, async (candidate) => {
       const matchingCategory = await db
         .select({ id: category.id })
         .from(category)
         .where(eq(category.slug, candidate))
         .get();
+
       return Boolean(matchingCategory);
     });
+
     const created = await db
       .insert(category)
       .values({ ...data, slug })
       .returning()
       .get();
+
     if (!created) {
       throw new Error("No se pudo crear la categoría");
     }
+
     return created;
   });
 
@@ -53,9 +59,11 @@ export const updateCategory = createServerFn({ method: "POST" })
       .where(eq(category.id, data.id))
       .returning()
       .get();
+
     if (!updated) {
       throw new Error("Categoría no encontrada");
     }
+
     return updated;
   });
 
@@ -68,8 +76,10 @@ export const deleteCategory = createServerFn({ method: "POST" })
       .where(eq(category.id, data.id))
       .returning({ id: category.id })
       .get();
+
     if (!deleted) {
       throw new Error("Categoría no encontrada");
     }
+
     return deleted;
   });

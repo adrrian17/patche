@@ -18,6 +18,6 @@
     "@patche/config": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:",
-    "vite": "^8.1.5"
+    "vite": "catalog:"
   }
 }

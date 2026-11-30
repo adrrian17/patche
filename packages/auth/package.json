@@ -17,8 +17,7 @@
     "@patche/email": "workspace:*",
     "@patche/env": "workspace:*",
     "better-auth": "catalog:",
-    "react": "catalog:",
-    "zod": "catalog:"
+    "react": "catalog:"
   },
   "devDependencies": {
     "@patche/config": "workspace:*",

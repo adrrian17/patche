@@ -38,19 +38,6 @@ import {
 import { errorMessage } from "@/lib/errors";
 import { formatMoney } from "@/lib/format";
 
-export const Route = createFileRoute("/_store/cart")({
-  // Suggestions are optional; a failure must never block the cart or checkout.
-  loader: async (): Promise<StoreProductCard[]> => {
-    try {
-      return await listStoreProducts({ data: { limit: 8 } });
-    } catch {
-      return [];
-    }
-  },
-  head: () => ({ meta: [{ title: "Carrito · Patche" }] }),
-  component: CartPage,
-});
-
 function Suggestions({
   exclude,
   title,
@@ -61,6 +48,7 @@ function Suggestions({
   const products = Route.useLoaderData()
     .filter((product) => !exclude.has(product.slug) && !product.soldOut)
     .slice(0, 4);
+
   if (products.length === 0) {
     return null;
   }
@@ -212,6 +200,7 @@ function CartPage() {
   const navigate = useNavigate();
   const [pending, setPending] = useState(false);
   const variantIds = lines.map((line) => line.variantId);
+
   const details = useQuery({
     enabled: hydrated && variantIds.length > 0,
     placeholderData: (previous) => previous,
@@ -235,18 +224,23 @@ function CartPage() {
   const detailById = new Map(
     details.data?.lines.map((detail) => [detail.variant.id, detail])
   );
+
   const visibleLines = lines.flatMap((line) => {
     const detail = detailById.get(line.variantId);
+
     return detail ? [{ detail, quantity: line.quantity }] : [];
   });
+
   const subtotal = visibleLines.reduce(
     (total, { detail, quantity }) =>
       total + detail.variant.priceAmount * quantity,
     0
   );
+
   const hasPhysical = visibleLines.some(
     ({ detail }) => detail.variant.kind === "physical"
   );
+
   const shipping = hasPhysical ? (details.data?.shippingRateAmount ?? 0) : 0;
   const count = cartCount(lines);
   const loading = !hydrated || (lines.length > 0 && !details.data);
@@ -255,9 +249,12 @@ function CartPage() {
     if (!user) {
       toast.info("Inicia sesión para completar tu compra.");
       await navigate({ search: { next: "/cart" }, to: "/login" });
+
       return;
     }
+
     setPending(true);
+
     try {
       const session = await createCheckoutSession({
         data: {
@@ -267,6 +264,7 @@ function CartPage() {
           })),
         },
       });
+
       // ponytail: Stripe returns to /dashboard, so the cart empties before leaving; keep it until a confirmation page exists.
       clearCart();
       window.location.assign(session.url);
@@ -277,6 +275,8 @@ function CartPage() {
           "No pudimos iniciar el pago"
         )
       );
+      // On success the page navigates to Stripe, so the button stays disabled until then.
+      // oxlint-disable-next-line react-doctor/no-loading-flag-reset-outside-finally -- see above.
       setPending(false);
     }
   }
@@ -409,3 +409,16 @@ function CartPage() {
     </div>
   );
 }
+
+export const Route = createFileRoute("/_store/cart")({
+  // Suggestions are optional; a failure must never block the cart or checkout.
+  loader: async (): Promise<StoreProductCard[]> => {
+    try {
+      return await listStoreProducts({ data: { limit: 8 } });
+    } catch {
+      return [];
+    }
+  },
+  head: () => ({ meta: [{ title: "Carrito · Patche" }] }),
+  component: CartPage,
+});

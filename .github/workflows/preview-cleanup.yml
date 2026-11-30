@@ -20,62 +20,35 @@ jobs:
   cleanup:
     if: github.event.pull_request.head.repo.full_name == github.repository
     name: Destroy preview
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: preview
     env:
       PULL_REQUEST: ${{ github.event.pull_request.number }}
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@v6
         with:
           persist-credentials: false
 
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
         with:
-          bun-version: 1.4.0
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Refuse to destroy production
-        run: |
-          if [[ ! "$PULL_REQUEST" =~ ^[0-9]+$ || "$STAGE" != "pr-${PULL_REQUEST}" ]]; then
-            echo "Refusing to destroy unexpected stage '$STAGE' for PR '$PULL_REQUEST'."
-            exit 1
-          fi
-
-      - name: Inspect preview resources
-        id: preview-plan
-        run: |
-          plan="$(bunx varlock run --path ../../.env.schema -- bunx alchemy destroy --stage "$STAGE" --dry-run --no-input)"
-          printf '%s\n' "$plan"
-
-          expected_resources="$(printf '%s\n' \
-            Database \
-            DigitalBucket \
-            MediaBucket \
-            preview-comment \
-            Web | sort)"
-          actual_resources="$(printf '%s\n' "$plan" | \
-            sed -E 's/\x1B\[[0-9;]*[[:alpha:]]//g' | \
-            sed -nE 's/^.*\[([^]]+)\] delete$/\1/p' | sort)"
-
-          if [[ "$actual_resources" != "$expected_resources" ]]; then
-            echo "Refusing to destroy unexpected preview resources."
-            printf 'Expected:\n%s\nActual:\n%s\n' "$expected_resources" "$actual_resources"
-            exit 1
-          fi
-        env:
-          APP_ENV: preview
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-        working-directory: packages/infra
+          node-version-file: package.json
+          cache: true
 
       - name: Destroy preview
-        run: bunx varlock run --path ../../.env.schema -- bunx alchemy destroy --stage "$STAGE" --yes
+        # The script refuses any stage but pr-<number> and any resource outside the preview allowlist, and then destroys.
+        run: bash scripts/guarded-destroy.sh "$STAGE" "$PULL_REQUEST"
         working-directory: packages/infra
         env:
           APP_ENV: preview
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}

@@ -1,89 +1,195 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
 
 # Concurrency lives on each job: a new push cancels stale checks, but never a deploy halfway through.
 jobs:
-  quality:
-    name: Quality and tests
-    runs-on: ubuntu-latest
+  format:
+    name: Format
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     concurrency:
-      group: ci-quality-${{ github.ref }}
-      cancel-in-progress: true
-
+      group: ci-format-${{ github.event.pull_request.number || github.sha }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
-      - name: Check out repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Checkout
+        uses: actions/checkout@v6
         with:
           persist-credentials: false
 
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      # Reads Node.js from package.json engines and Vite+ from the lockfile.
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
         with:
-          bun-version: 1.4.0
+          node-version-file: package.json
+          cache: true
 
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
+      - run: vp fmt --check
 
-      - name: Run lint and formatting checks
-        run: bun run check
+  lint:
+    name: Lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: ci-lint-${{ github.event.pull_request.number || github.sha }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
-      - name: Build workspace
-        run: bun run build
-        # Varlock reads the Turborepo remote cache credentials from 1Password (.env.turbo) and strips this token before running turbo.
-        # Fork PRs get no secrets and fall back to a cold local cache.
-        env:
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
+        with:
+          node-version-file: package.json
+          cache: true
 
-      - name: Run type checks
-        run: bun run check-types
-        env:
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+      - run: vp lint
 
-      - name: Run package tests
-        run: bun run test
-        env:
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+      # Type-aware rules that the Ultracite presets leave off; see oxlint-type-aware.config.ts.
+      - run: vp run check:type-aware
 
-      - name: Run integration tests
-        run: bun run test:integration
+  types:
+    name: Types
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: ci-types-${{ github.event.pull_request.number || github.sha }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
+        with:
+          node-version-file: package.json
+          cache: true
+
+      - run: vp run -r check-types
+
+  knip:
+    name: Unused code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: ci-knip-${{ github.event.pull_request.number || github.sha }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
+        with:
+          node-version-file: package.json
+          cache: true
+
+      - run: vp run knip:check
+
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: ci-build-${{ github.event.pull_request.number || github.sha }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
+        with:
+          node-version-file: package.json
+          cache: true
+
+      - run: vp run -r build
+
+  test:
+    name: Test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: ci-test-${{ github.event.pull_request.number || github.sha }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
+        with:
+          node-version-file: package.json
+          cache: true
+
+      - run: vp run test
+
+  integration:
+    name: Integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: ci-integration-${{ github.event.pull_request.number || github.sha }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
+        with:
+          node-version-file: package.json
+          cache: true
+
+      - run: vp run test:integration
 
   e2e:
-    name: E2E tests
-    runs-on: ubuntu-latest
+    name: E2E
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     concurrency:
-      group: ci-e2e-${{ github.ref }}
-      cancel-in-progress: true
-
+      group: ci-e2e-${{ github.event.pull_request.number || github.sha }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
-      - name: Check out repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Checkout
+        uses: actions/checkout@v6
         with:
           persist-credentials: false
 
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
         with:
-          bun-version: 1.4.0
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
+          node-version-file: package.json
+          cache: true
 
       - name: Install Chromium for Playwright
-        run: bunx playwright install --with-deps chromium
+        run: vp exec playwright install --with-deps chromium
         working-directory: apps/web
 
       - name: Run E2E tests
-        run: bun run test:e2e
-        # Varlock reads STRIPE_SECRET_KEY from the E2E item in 1Password; every other e2e value is a placeholder in .env.schema.
+        run: vp run test:e2e
+        # STRIPE_SECRET_KEY_TEST is a Stripe test-mode key; every other e2e value is a placeholder in .env.schema.
         env:
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY_TEST }}
 
       - name: Upload Playwright report and traces
         if: failure()
@@ -96,14 +202,71 @@ jobs:
             packages/infra/.alchemy/log/e2e/
           retention-days: 14
 
+  migrations:
+    name: Migrations up to date
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: ci-migrations-${{ github.event.pull_request.number || github.sha }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
+        with:
+          node-version-file: package.json
+          cache: true
+
+      # drizzle-kit generate diffs the schema against the snapshots; it needs no database.
+      - run: vp run db:generate
+      - name: Fail if the schema has changes without a migration
+        run: |
+          changes="$(git status --porcelain -- packages/db/src/migrations)"
+          if [[ -n "$changes" ]]; then
+            echo "$changes"
+            echo "::error::Schema changed without a migration. Run vp run db:generate locally and commit the result."
+            exit 1
+          fi
+
+  check:
+    name: Check
+    if: always()
+    needs:
+      [format, lint, types, knip, build, test, integration, e2e, migrations]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency:
+      group: ci-check-${{ github.event.pull_request.number || github.sha }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      # Single required check for branch protection and the deploy gate: fails unless every job succeeded.
+      - name: Require every job to succeed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            if [[ "$result" != success ]]; then
+              echo "::error::A required job finished as '$result'."
+              exit 1
+            fi
+          done
+
   deploy:
-    needs: [quality, e2e]
-    if: >-
-      github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     name: Deploy
-    runs-on: ubuntu-latest
+    needs: check
+    # Fork PRs get no secrets.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Secret names are shared; the environment picks the production or preview values.
+    environment: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
     permissions:
       contents: read
+      # Lets the stack post and update the preview comment.
       pull-requests: write
     # preview-cleanup.yml shares this group so a destroy never overlaps a deploy of the same PR.
     concurrency:
@@ -114,50 +277,83 @@ jobs:
         ${{ github.event_name == 'pull_request'
           && format('pr-{0}', github.event.number)
           || (github.ref == 'refs/heads/main' && 'production' || github.ref_name) }}
-
     steps:
-      - name: Check out repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # A queued deploy can outlive its reason. If the PR closed, destroy its preview here: a deploy entering this group
+      # cancels a pending preview-cleanup run. If main moved to a newer commit, skip. State is read into a variable
+      # first so a failed API call stops the job instead of reading as "closed".
+      - name: Decide deploy, destroy or skip
+        id: plan
+        run: |
+          action=deploy
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            state=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json state --jq .state)
+            [[ "$state" == OPEN ]] || action=destroy
+          else
+            main_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+            [[ "$main_sha" == "$GITHUB_SHA" ]] || action=skip
+          fi
+          echo "$action $STAGE"
+          echo "action=$action" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+
+      - name: Checkout
+        if: steps.plan.outputs.action != 'skip'
+        uses: actions/checkout@v6
         with:
           persist-credentials: false
 
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Setup Vite+
+        if: steps.plan.outputs.action != 'skip'
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
         with:
-          bun-version: 1.4.0
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
+          node-version-file: package.json
+          cache: true
 
       - name: Generate preview seed token
-        if: github.event_name == 'pull_request'
+        if: steps.plan.outputs.action == 'deploy' && github.event_name == 'pull_request'
         run: |
           token="$(openssl rand -hex 32)"
           echo "::add-mask::$token"
           echo "PREVIEW_SEED_TOKEN=$token" >> "$GITHUB_ENV"
 
-      - name: Deploy
+      - name: Deploy or destroy
+        if: steps.plan.outputs.action != 'skip'
         run: |
-          args=(--stage "$STAGE" --yes)
+          if [[ "$ACTION" == destroy ]]; then
+            # Same guard as preview-cleanup.yml: only pr-<number> stages, and only the expected preview resources.
+            bash scripts/guarded-destroy.sh "$STAGE" "$PULL_REQUEST"
+            exit
+          fi
+          args=(--stage "$STAGE" --yes --no-input)
           if [[ "$STAGE" == "production" ]]; then
             args+=(--adopt)
           fi
-          bunx varlock run --path ../../.env.schema -- bunx alchemy deploy "${args[@]}"
+          vp exec varlock run --path ../../.env.schema -- alchemy deploy "${args[@]}"
         working-directory: packages/infra
         env:
+          ACTION: ${{ steps.plan.outputs.action }}
           APP_ENV: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
-          GITHUB_SHA: ${{ github.sha }}
+          # The runner ignores overrides of GITHUB_SHA, which on pull_request is the test merge commit.
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           PULL_REQUEST: ${{ github.event.pull_request.number }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
 
       - name: Seed preview catalog
-        if: github.event_name == 'pull_request'
+        if: steps.plan.outputs.action == 'deploy' && github.event_name == 'pull_request'
         run: |
           # --log-format json routes Effect logs to stderr; Interaction.info lines (`• ...`) still precede the JSON on stdout.
-          state="$(bunx varlock run --path ../../.env.schema -- bunx alchemy --log-format json state read "patche/${STAGE}/output")"
-          PREVIEW_URL="$(printf '%s' "$state" | bun -e '
-            const raw = await Bun.stdin.text();
+          state="$(vp exec varlock run --path ../../.env.schema -- alchemy --log-format json state read "patche/${STAGE}/output")"
+          PREVIEW_URL="$(printf '%s' "$state" | node -e '
+            const raw = require("node:fs").readFileSync(0, "utf8");
             const start = raw.lastIndexOf("{");
             if (start === -1) {
               console.error("No JSON object found in alchemy state output:\n" + raw);
@@ -167,8 +363,14 @@ jobs:
             process.stdout.write(String(output.url ?? ""));
           ')"
           export PREVIEW_URL
-          bun ../../apps/web/scripts/seed-preview.ts
+          node ../../apps/web/scripts/seed-preview.ts
         working-directory: packages/infra
         env:
           APP_ENV: preview
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}

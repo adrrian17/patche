@@ -19,7 +19,9 @@ export const Route = createFileRoute("/api/admin/digital-uploads/$intentId")({
         if (!isLocalDigitalUploadEnabled()) {
           return new Response(null, { status: 404 });
         }
+
         const session = await getRequestSession(request);
+
         if (!(session && isAdminUser(session.user))) {
           return new Response("Forbidden", { status: 403 });
         }
@@ -36,7 +38,9 @@ export const Route = createFileRoute("/api/admin/digital-uploads/$intentId")({
           .from(digitalUploadIntent)
           .where(eq(digitalUploadIntent.id, params.intentId))
           .get();
+
         const contentLength = request.headers.get("content-length");
+
         const decision = decideLocalDigitalUpload({
           contentLength: contentLength ? Number(contentLength) : null,
           contentType: request.headers.get("content-type"),
@@ -44,18 +48,22 @@ export const Route = createFileRoute("/api/admin/digital-uploads/$intentId")({
           now: new Date(),
           userId: session.user.id,
         });
+
         if (!decision.ok) {
           return new Response(decision.message, { status: decision.status });
         }
 
         // Content-Length is only a claim, so check the bytes that actually arrived.
         const body = await request.arrayBuffer();
+
         if (body.byteLength > decision.maxBytes) {
           return new Response("Archivo demasiado grande", { status: 413 });
         }
+
         await getDigitalBucket().put(decision.key, body, {
           httpMetadata: { contentType: decision.contentType },
         });
+
         return new Response(null, { status: 200 });
       },
     },

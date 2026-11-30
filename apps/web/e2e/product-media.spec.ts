@@ -49,12 +49,14 @@ test("uploads several images at once and reorders them", async ({
       name: `${name}.png`,
     }))
   );
+
   for (const name of ["uno", "dos", "tres"]) {
     // oxlint-disable-next-line no-await-in-loop -- parallel fills fight over focus and mix the text
     await dialog
       .getByLabel(`Texto alternativo de ${name}.png`)
       .fill(`Foto ${name}`);
   }
+
   await dialog.getByRole("button", { name: "Subir 3 imágenes" }).click();
   await expect(dialog).toBeHidden();
   await expect(mediaAlts(page)).toHaveCount(3);
@@ -85,6 +87,7 @@ test("uploads several images at once and reorders them", async ({
   const altInput = page.getByRole("textbox", {
     name: "Texto alternativo de Foto uno",
   });
+
   await altInput.fill("Portada de la libreta");
   await altInput.press("Enter");
   await expect

@@ -39,6 +39,7 @@ const checkoutMetadataSchema = z.array(
 );
 
 type Database = ReturnType<typeof createDb>;
+
 type BatchQuery = Parameters<Database["batch"]>[0][number];
 
 function getExpandableId(value: string | { id: string } | null): string | null {
@@ -47,11 +48,13 @@ function getExpandableId(value: string | { id: string } | null): string | null {
   if (typeof value === "string") {
     return value;
   }
+
   return value?.id ?? null;
 }
 
 function readCheckoutItems(session: Stripe.Checkout.Session): CheckoutItem[] {
   const rawItems = session.metadata?.items;
+
   if (!rawItems) {
     throw new Error("Checkout Session sin Items");
   }
@@ -66,6 +69,7 @@ function getShippingAddress(
   session: Stripe.Checkout.Session
 ): typeof order.$inferInsert.shippingAddress {
   const details = session.collected_information?.shipping_details;
+
   if (!details) {
     return null;
   }
@@ -83,17 +87,19 @@ function getShippingAddress(
 function requireCheckoutSessionData(session: Stripe.Checkout.Session) {
   const customerId = session.client_reference_id;
   const paymentIntentId = getExpandableId(session.payment_intent);
+
   if (!(customerId && paymentIntentId)) {
     throw new Error("Checkout Session sin Customer o Payment Intent");
   }
+
   if (session.currency !== "mxn") {
     throw new Error("Checkout Session con moneda inválida");
   }
 
   return {
     customerId,
-    items: readCheckoutItems(session),
     paymentIntentId,
+    items: readCheckoutItems(session),
     reservationId: session.metadata?.reservationId ?? null,
   };
 }
@@ -108,6 +114,7 @@ async function requireActiveReservation(
   if (physicalItems.length === 0) {
     return null;
   }
+
   if (!reservationId) {
     throw new Error("Checkout físico sin reserva de inventario");
   }
@@ -121,6 +128,7 @@ async function requireActiveReservation(
     .from(checkoutReservation)
     .where(eq(checkoutReservation.id, reservationId))
     .get();
+
   if (
     reservation?.customerId !== customerId ||
     reservation?.sessionId !== sessionId
@@ -140,16 +148,19 @@ async function requireActiveReservation(
         eq(stockMovement.reason, "reserved")
       )
     );
+
   const reservedByVariant = new Map(
     reserved.map(
       (movement) => [movement.variantId, -movement.quantity] as const
     )
   );
+
   const matches =
     reservedByVariant.size === physicalItems.length &&
     physicalItems.every(
       (item) => reservedByVariant.get(item.variantId) === item.quantity
     );
+
   if (!matches) {
     throw new Error("La reserva no coincide con el Checkout");
   }
@@ -179,9 +190,11 @@ async function loadOrderVariants(db: Database, items: CheckoutItem[]) {
         items.map((item) => item.variantId)
       )
     );
+
   const variantsById = new Map(
     variants.map((entry) => [entry.id, entry] as const)
   );
+
   if (variantsById.size !== items.length) {
     throw new Error("Checkout Session contiene Variants desconocidas");
   }
@@ -203,21 +216,28 @@ async function loadPurchasedLineItems(
   const response = await stripe.checkout.sessions.listLineItems(sessionId, {
     limit: 100,
   });
+
   const expectedItems = new Map(
     items.map((item) => [item.variantId, item] as const)
   );
+
   const purchasedItems = new Map<string, PurchasedLineItem>();
 
   for (const lineItem of response.data) {
     const variantId = lineItem.metadata?.variantId;
+
     if (!variantId) {
       throw new Error("Checkout Session contiene una Line Item sin Variant");
     }
+
     const expectedItem = expectedItems.get(variantId);
+
     if (!(expectedItem && lineItem.price)) {
       throw new Error("Checkout Session contiene una Line Item inválida");
     }
+
     const unitAmount = lineItem.price.unit_amount;
+
     if (
       lineItem.quantity !== expectedItem.quantity ||
       lineItem.currency !== "mxn" ||
@@ -226,14 +246,15 @@ async function loadPurchasedLineItems(
     ) {
       throw new Error("Checkout Session no coincide con sus Items");
     }
+
     if (purchasedItems.has(variantId)) {
       throw new Error(`Checkout Session repite la Variant: ${variantId}`);
     }
 
     purchasedItems.set(variantId, {
       productName: lineItem.metadata?.productName || null,
-      unitAmount,
       variantName: lineItem.metadata?.variantName || null,
+      unitAmount,
     });
   }
 
@@ -255,19 +276,20 @@ function queueOrderRecord(
 ) {
   const paymentStatus =
     session.payment_status === "paid" ? "succeeded" : "pending";
+
   const orderId = nanoid();
   queries.push(
     db.insert(order).values({
-      currency: "mxn",
       customerId,
+      paymentStatus,
+      reservationId,
+      currency: "mxn",
       fulfillmentStatus:
         onlyDigital && paymentStatus === "succeeded"
           ? "delivered"
           : "unfulfilled",
       id: orderId,
       paymentMethodType: session.payment_method_types?.[0] ?? null,
-      paymentStatus,
-      reservationId,
       shippingAddress: getShippingAddress(session),
       shippingAmount: session.total_details?.amount_shipping ?? 0,
       shippingName:
@@ -295,14 +317,15 @@ function queueOrderEffects(
   const itemValues = items.map((item) => {
     const itemVariant = variantsById.get(item.variantId);
     const purchasedItem = purchasedItems.get(item.variantId);
+
     if (!(itemVariant && purchasedItem)) {
       throw new Error(`Variant desconocida: ${item.variantId}`);
     }
 
     return {
+      orderId,
       id: nanoid(),
       kind: itemVariant.kind,
-      orderId,
       productName: purchasedItem.productName || itemVariant.productName,
       quantity: item.quantity,
       unitAmount: purchasedItem.unitAmount,
@@ -310,19 +333,24 @@ function queueOrderEffects(
       variantName: purchasedItem.variantName || itemVariant.name,
     };
   });
+
   const itemIdsByVariant = new Map(
     itemValues.map((item) => [item.variantId, item.id] as const)
   );
+
   const digitalGrants: (typeof downloadGrant.$inferInsert)[] = [];
+
   for (const item of itemValues) {
     if (item.kind === "physical") {
       continue;
     }
 
     const orderItemId = itemIdsByVariant.get(item.variantId);
+
     if (!orderItemId) {
       throw new Error("No se pudo relacionar el Download Grant");
     }
+
     digitalGrants.push({
       customerId,
       orderItemId,
@@ -331,6 +359,7 @@ function queueOrderEffects(
   }
 
   queries.push(db.insert(orderItem).values(itemValues));
+
   if (digitalGrants.length > 0) {
     queries.push(db.insert(downloadGrant).values(digitalGrants));
   }
@@ -347,19 +376,23 @@ async function createOrderFromSession(
     .from(order)
     .where(eq(order.stripeCheckoutSessionId, session.id))
     .get();
+
   if (existingOrder) {
     return;
   }
 
   const { customerId, items, paymentIntentId, reservationId } =
     requireCheckoutSessionData(session);
+
   const [{ variants, variantsById }, purchasedItems] = await Promise.all([
     loadOrderVariants(db, items),
     loadPurchasedLineItems(stripe, session.id, items),
   ]);
+
   const physicalItems = items.filter(
     (item) => variantsById.get(item.variantId)?.kind === "physical"
   );
+
   const activeReservationId = await requireActiveReservation(
     db,
     reservationId,
@@ -367,6 +400,7 @@ async function createOrderFromSession(
     customerId,
     physicalItems
   );
+
   const orderId = queueOrderRecord(
     db,
     queries,
@@ -376,6 +410,7 @@ async function createOrderFromSession(
     variants.every((entry) => entry.kind === "digital"),
     activeReservationId
   );
+
   queueOrderEffects(
     db,
     queries,
@@ -402,6 +437,7 @@ function createWebhookTransaction(
         .from(order)
         .where(eq(order.stripePaymentIntentId, paymentIntentId))
         .get();
+
       if (!matchingOrder) {
         if (reservationId) {
           const reservation = await db
@@ -409,6 +445,7 @@ function createWebhookTransaction(
             .from(checkoutReservation)
             .where(eq(checkoutReservation.id, reservationId))
             .get();
+
           if (reservation?.sessionId) {
             try {
               await stripe.checkout.sessions.expire(reservation.sessionId);
@@ -418,9 +455,12 @@ function createWebhookTransaction(
               return;
             }
           }
+
           await releaseInventoryReservation(reservationId);
+
           return;
         }
+
         throw new Error("Order pendiente para Payment Intent fallido");
       }
 
@@ -443,6 +483,7 @@ function createWebhookTransaction(
         .from(order)
         .where(eq(order.stripePaymentIntentId, paymentIntentId))
         .get();
+
       if (!matchingOrder) {
         throw new Error("Order pendiente para Charge reembolsado");
       }
@@ -453,13 +494,16 @@ function createWebhookTransaction(
           .set({ paymentStatus: "refunded" })
           .where(eq(order.id, matchingOrder.id))
       );
+
       const itemIds = await db
         .select({ id: orderItem.id })
         .from(orderItem)
         .where(eq(orderItem.orderId, matchingOrder.id));
+
       if (itemIds.length === 0) {
         return;
       }
+
       queries.push(
         db
           .update(downloadGrant)
@@ -496,19 +540,24 @@ export function createWebhookStore(): WebhookStore {
         .from(stripeEvent)
         .where(eq(stripeEvent.id, eventId))
         .get();
+
       if (existingEvent) {
         return false;
       }
 
       const queries: BatchQuery[] = [];
       await effect(createWebhookTransaction(db, queries, stripe));
+
       const eventQuery = db
         .insert(stripeEvent)
         .values({ id: eventId, type: eventType });
+
       // SAFETY: eventQuery guarantees the tuple has the first item required by db.batch.
       const batch = [eventQuery, ...queries] as [BatchQuery, ...BatchQuery[]];
+
       try {
         await db.batch(batch);
+
         return true;
       } catch (error) {
         const concurrentlyProcessed = await db
@@ -516,9 +565,11 @@ export function createWebhookStore(): WebhookStore {
           .from(stripeEvent)
           .where(eq(stripeEvent.id, eventId))
           .get();
+
         if (concurrentlyProcessed) {
           return false;
         }
+
         throw error;
       }
     },
@@ -539,7 +590,6 @@ export async function startCustomerCheckout(
       origin: env.BETTER_AUTH_URL,
     },
     {
-      activateInventoryReservation,
       createSession: (params, options) =>
         stripe.checkout.sessions.create(params, options),
       async expireSession(sessionId) {
@@ -551,17 +601,22 @@ export async function startCustomerCheckout(
           .from(storeSetting)
           .where(eq(storeSetting.key, "shipping_rate_amount"))
           .get();
+
         const amount = Number(setting?.value ?? 0);
+
         if (!(Number.isInteger(amount) && amount >= 0)) {
           throw new Error("Shipping Rate inválido");
         }
+
         return amount;
       },
       async getVariants(variantIds) {
         if (variantIds.length === 0) {
           return [];
         }
+
         const mediaBaseUrl = getMediaPublicBaseUrl();
+
         const variants = await db
           .select({
             id: variant.id,
@@ -589,11 +644,13 @@ export async function startCustomerCheckout(
             )
           )
           .groupBy(variant.id);
+
         return variants.map(({ imageKey, ...item }) => ({
           ...item,
           imageUrl: imageKey ? mediaPublicUrl(mediaBaseUrl, imageKey) : null,
         }));
       },
+      activateInventoryReservation,
       releaseInventoryReservation,
       reserveInventory,
     }

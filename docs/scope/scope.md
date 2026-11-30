@@ -16,7 +16,7 @@ The decisions for this slice were settled in a grilling session and are recorded
 4. **Webhook delivery:** no Stripe CLI. After paying, the test fetches the real event with `stripe.events.list({ type })`, filters by session or payment intent, signs it with `STRIPE_WEBHOOK_SECRET`, and POSTs it to `/api/stripe/webhook`. The same helper signs synthetic events. `checkout.session.completed` calls `sessions.listLineItems`, so it needs a real session; `charge.refunded` only touches D1.
 5. **Login:** real email/password authentication. Registration verifies email through the message that `alchemy dev` writes under `.alchemy/local/email/`; recovery also covers existing Customers without credentials. The Admin role is set directly in the local D1 SQLite file. A Playwright setup project logs in once per role and saves `storageState`. Better Auth `testUtils` was ruled out because it has no HTTP routes and would need a privileged test route inside the Worker; revisit if tests need many roles or users.
 6. **Server under test:** `alchemy dev --stage e2e`, whose state is wiped each run so D1 and R2 start empty. Move to a production-like server once a real storefront and cart exist.
-7. **Secrets:** `APP_ENV=e2e` in `.env.schema` uses placeholders locally except `STRIPE_SECRET_KEY`, which comes from a git-ignored `.env.local`; CI reads it from the E2E 1Password item.
+7. **Secrets:** `APP_ENV=e2e` in `.env.schema` uses placeholders locally except `STRIPE_SECRET_KEY`, which comes from a git-ignored `.env.local`; CI reads it from the `STRIPE_SECRET_KEY_TEST` GitHub secret.
 8. **Catalog fixtures:** the admin catalog test drives the UI. Other tests create fixtures by calling the catalog server functions with the admin session (`page.request`), falling back to a UI helper `createActiveProduct()` if that isn't clean. Each test creates its own Variant so tests can run in parallel.
 9. **Digital Variant:** under `alchemy dev` the admin upload goes through the Worker into local R2 (`DIGITAL_UPLOAD_TRANSPORT=worker`), so E2E uploads and downloads a real Digital File. Deployed stages keep presigned PUT, which E2E does not exercise.
 10. **Runner:** `workers: 2` in CI, retries 1 in CI and 0 locally, traces and screenshots kept on failure.
@@ -64,13 +64,13 @@ Server priced hosted Stripe Checkout with Checkout Reservations, and idempotent 
 
 ### E. Public storefront · in-progress
 
-Home, product list and detail, and a browser cart that starts hosted Checkout. Demo catalog seed for local development (`bun run --cwd apps/web seed:storefront`). Covered by the E2E purchase path. code in `apps/web/src/routes/_store/`, `apps/web/src/components/storefront/`, `apps/web/scripts/seed-storefront/`
+Home, product list and detail, and a browser cart that starts hosted Checkout. Demo catalog seed for local development (`vp run --filter web seed:storefront`). Covered by the E2E purchase path. code in `apps/web/src/routes/_store/`, `apps/web/src/components/storefront/`, `apps/web/scripts/seed-storefront/`
 
 ## Foundations
 
 ### 1. E2E harness
 
-Playwright in `apps/web/e2e/`, running against `alchemy dev --stage e2e` with `APP_ENV=e2e` and an isolated D1 that is wiped each run. Shared helpers: password login and email verification from the local email file, admin promotion via local D1, Stripe event fetch and signing, catalog fixtures, and `storageState` per role. **Done when:** `bun run test:e2e` boots a clean app, logs in a Customer and an Admin through the setup project, and a smoke test passes with a trace kept on failure.
+Playwright in `apps/web/e2e/`, running against `alchemy dev --stage e2e` with `APP_ENV=e2e` and an isolated D1 that is wiped each run. Shared helpers: password login and email verification from the local email file, admin promotion via local D1, Stripe event fetch and signing, catalog fixtures, and `storageState` per role. **Done when:** `vp run test:e2e` boots a clean app, logs in a Customer and an Admin through the setup project, and a smoke test passes with a trace kept on failure.
 
 - [x] `/develop e2e harness`
 

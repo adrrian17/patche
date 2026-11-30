@@ -23,31 +23,39 @@ export const Route = createFileRoute("/api/admin/home-images")({
     handlers: {
       POST: async ({ request }) => {
         const session = await getRequestSession(request);
+
         if (!(session && isAdminUser(session.user))) {
           return new Response("Forbidden", { status: 403 });
         }
 
         const form = await request.formData();
         const slotValue = form.get("slot");
+
         const slot = homeImageSlots.find(
           (candidate) => candidate === slotValue
         );
+
         const file = form.get("file");
+
         if (!(slot && file instanceof File)) {
           return new Response("Imagen inválida", { status: 400 });
         }
+
         const invalidFile = validateMediaFile(file);
+
         if (invalidFile) {
           return invalidFile;
         }
 
         const db = createDb();
         const settingKey = homeImageSettingKey(slot);
+
         const previous = await db
           .select({ value: storeSetting.value })
           .from(storeSetting)
           .where(eq(storeSetting.key, settingKey))
           .get();
+
         const key = homeImageObjectKey(slot, nanoid());
         const mediaBucket = getMediaBucket();
         await mediaBucket.put(key, file, {
@@ -64,6 +72,7 @@ export const Route = createFileRoute("/api/admin/home-images")({
             });
         } catch {
           await deleteStorageObjectWithRetry(mediaBucket, key);
+
           return new Response("No se pudo guardar la imagen", { status: 500 });
         }
 

@@ -9,19 +9,11 @@ import { getUser } from "@/functions/get-user";
 import { requireAdmin } from "@/functions/require-admin";
 import { clearAdminQueries } from "@/lib/admin-session";
 
-export const Route = createFileRoute("/admin")({
-  beforeLoad: async () => {
-    const session = await requireAdmin();
-
-    return { session };
-  },
-  component: AdminLayout,
-});
-
 function AdminLayout() {
   const { session } = Route.useRouteContext();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
   const currentSession = useQuery({
     initialData: session,
     queryFn: () => getUser(),
@@ -32,6 +24,7 @@ function AdminLayout() {
 
   useEffect(() => {
     document.body.classList.add("admin-shell");
+
     return () => document.body.classList.remove("admin-shell");
   }, []);
 
@@ -39,6 +32,7 @@ function AdminLayout() {
     if (currentSession.isError || currentSession.data?.user.role === "admin") {
       return;
     }
+
     clearAdminQueries(queryClient);
     navigate({ to: "/login" });
   }, [currentSession.data, currentSession.isError, navigate, queryClient]);
@@ -63,3 +57,12 @@ function AdminLayout() {
     </div>
   );
 }
+
+export const Route = createFileRoute("/admin")({
+  beforeLoad: async () => {
+    const session = await requireAdmin();
+
+    return { session };
+  },
+  component: AdminLayout,
+});

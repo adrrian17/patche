@@ -14,4 +14,5 @@ export const kindLabels = {
 } satisfies Record<VariantKind, string>;
 
 export const catalogSorts = ["newest", "price-asc", "price-desc"] as const;
+
 export type CatalogSort = (typeof catalogSorts)[number];

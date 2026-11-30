@@ -8,23 +8,16 @@ import SignInForm from "@/components/sign-in-form";
 import SignUpForm from "@/components/sign-up-form";
 import { getHomeImages } from "@/functions/home-images";
 
-export const Route = createFileRoute("/login")({
-  validateSearch: z.object({
-    error: z.string().optional(),
-    next: z.literal("/cart").optional(),
-  }),
-  loader: () => getHomeImages(),
-  head: () => ({ meta: [{ title: "Iniciar sesión · Patche" }] }),
-  component: RouteComponent,
-});
-
 function RouteComponent() {
   const hydrated = useHydrated();
+
   const [mode, setMode] = useState<"sign-in" | "sign-up" | "forgot-password">(
     "sign-in"
   );
+
   const { error, next } = Route.useSearch();
   const homeImages = Route.useLoaderData();
+
   const errorMessage = error
     ? "No pudimos verificar tu correo. Inicia sesión para solicitar un nuevo enlace."
     : null;
@@ -59,3 +52,13 @@ function RouteComponent() {
     </AuthShell>
   );
 }
+
+export const Route = createFileRoute("/login")({
+  validateSearch: z.object({
+    error: z.string().optional(),
+    next: z.literal("/cart").optional(),
+  }),
+  loader: () => getHomeImages(),
+  head: () => ({ meta: [{ title: "Iniciar sesión · Patche" }] }),
+  component: RouteComponent,
+});

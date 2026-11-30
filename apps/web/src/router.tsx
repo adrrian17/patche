@@ -8,7 +8,8 @@ export function getRouter() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: 15_000 } },
   });
-  const router = createTanStackRouter({
+
+  return createTanStackRouter({
     Wrap: ({ children }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     ),
@@ -16,11 +17,9 @@ export function getRouter() {
     defaultNotFoundComponent: () => <div>Not Found</div>,
     defaultPendingComponent: () => <Loader />,
     defaultPreloadStaleTime: 0,
-    routeTree,
     scrollRestoration: true,
+    routeTree,
   });
-
-  return router;
 }
 
 declare module "@tanstack/react-router" {

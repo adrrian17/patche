@@ -34,6 +34,7 @@ test("registers with a password and verified email and lands on the dashboard", 
   await expect(
     page.getByRole("heading", { name: "Verifica tu correo" })
   ).toBeVisible();
+
   const unverified = await page.request.post("/api/auth/sign-in/email", {
     data: {
       callbackURL: `${baseURL}/auth/continue`,
@@ -41,6 +42,7 @@ test("registers with a password and verified email and lands on the dashboard", 
       password,
     },
   });
+
   expect(unverified.status()).toBe(403);
   await page.goto(await emailLink(email, "/verify-email?"));
   await page.waitForURL("**/dashboard");
@@ -55,20 +57,22 @@ test("signs out and loses access to the dashboard", async ({ page }) => {
     name: "Cliente Saliente",
   });
 
-  const hydration = Promise.withResolvers<undefined>();
+  const hydration = Promise.withResolvers<null>();
   await page.route("**/*", async (route) => {
     if (route.request().resourceType() === "script") {
       await hydration.promise;
     }
+
     await route.continue();
   });
   await page.goto("/dashboard", { waitUntil: "commit" });
+
   try {
     await expect(
       page.getByRole("button", { name: "Cerrar sesión" })
     ).toBeDisabled();
   } finally {
-    hydration.resolve();
+    hydration.resolve(null);
     await page.unrouteAll({ behavior: "wait" });
   }
 
@@ -179,9 +183,11 @@ test("recovery does not disclose unknown accounts and rejects invalid links", as
   await expect(
     page.getByRole("button", { name: "Guardar contraseña" })
   ).toHaveCount(0);
+
   const response = await page.request.post("/api/auth/sign-in/magic-link", {
     data: { email: uniqueEmail("disabled") },
   });
+
   expect(response.status()).toBe(404);
 });
 

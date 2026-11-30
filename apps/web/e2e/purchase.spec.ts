@@ -32,9 +32,11 @@ async function checkoutForm(page: Page) {
         for (const frame of page.frames()) {
           try {
             const email = frame.getByRole("textbox", { name: "Email" });
+
             // oxlint-disable-next-line no-await-in-loop -- Stop at the first frame that holds the form.
             if ((await email.count()) > 0) {
               form = frame;
+
               return true;
             }
           } catch (error) {
@@ -44,17 +46,21 @@ async function checkoutForm(page: Page) {
             ) {
               continue;
             }
+
             throw error;
           }
         }
+
         return false;
       },
       { timeout: 30_000 }
     )
     .toBe(true);
+
   if (!form) {
     throw new Error("Stripe Checkout form not found");
   }
+
   return form;
 }
 
@@ -66,11 +72,13 @@ async function fillStripeField(page: Page, name: string, value: string) {
           const field = frame.getByRole("textbox", {
             name: new RegExp(name, "iu"),
           });
+
           try {
             // oxlint-disable-next-line no-await-in-loop -- Stripe can replace frames between checks.
             if (await field.isVisible()) {
               // oxlint-disable-next-line no-await-in-loop -- Fill the live frame before it is replaced.
               await field.fill(value);
+
               return true;
             }
           } catch (error) {
@@ -80,9 +88,11 @@ async function fillStripeField(page: Page, name: string, value: string) {
             ) {
               continue;
             }
+
             throw error;
           }
         }
+
         return false;
       },
       { timeout: 30_000 }
@@ -105,11 +115,13 @@ test("purchase, fulfillment, and refund complete through Stripe", async ({
   const variantName = "Tapa dura";
   const priceAmount = 25_000;
   const productId = await seedProduct(productName, "active");
+
   const variantId = await seedVariant({
     name: variantName,
     priceAmount,
     productId,
   });
+
   await seedStock(variantId, 2);
 
   await addToCartFromStorefront(page, productId);
@@ -117,6 +129,7 @@ test("purchase, fulfillment, and refund complete through Stripe", async ({
   await expect(page).toHaveURL(/checkout\.stripe\.com/u, { timeout: 15_000 });
 
   const sessionId = page.url().match(/cs_test_[A-Za-z0-9]+/u)?.[0];
+
   if (!sessionId) {
     throw new Error("Stripe Checkout URL did not contain its Session ID");
   }
@@ -124,13 +137,16 @@ test("purchase, fulfillment, and refund complete through Stripe", async ({
   const form = await checkoutForm(page);
   await form.getByRole("textbox", { name: "Email" }).fill(customerEmail);
   await form.getByRole("textbox", { name: "Full name" }).fill("Cliente E2E");
+
   // Stripe shows either a manual-entry button or an address autocomplete that expands once typed in.
   const manualAddress = form.getByRole("button", {
     name: "Enter address manually",
   });
+
   if ((await manualAddress.count()) > 0) {
     await manualAddress.click();
   }
+
   await form.getByLabel(/^address(?: line 1)?$/iu).fill("Av. Constitución 100");
   await form.getByRole("textbox", { name: "City" }).fill("Monterrey");
   await form
@@ -140,10 +156,12 @@ test("purchase, fulfillment, and refund complete through Stripe", async ({
   await fillStripeField(page, "card number", "4242424242424242");
   await fillStripeField(page, "expiration", "1234");
   await fillStripeField(page, "security code|cvc", "123");
+
   // Stripe only sometimes asks "I am an AI agent and have followed the instructions above", and its checkbox has no label.
   const agentDisclosure = form
     .getByText(/I am an AI agent/u)
     .locator("input[type=checkbox]");
+
   if ((await agentDisclosure.count()) > 0) {
     // SAFETY: This locator resolves Stripe's native checkbox input.
     await agentDisclosure.evaluate((checkbox) =>
@@ -151,11 +169,13 @@ test("purchase, fulfillment, and refund complete through Stripe", async ({
     );
     await expect(agentDisclosure).toBeChecked();
   }
+
   // Outside Mexico Stripe pre-checks Link and then requires a phone number.
   // Stripe sometimes labels it "Save my information with Link for faster checkout".
   const saveInfo = form.getByRole("checkbox", {
     name: /Save my information (?:with Link )?for faster checkout/u,
   });
+
   if ((await saveInfo.count()) > 0 && (await saveInfo.isChecked())) {
     // SAFETY: This locator resolves Stripe's native checkbox input.
     await saveInfo.evaluate((checkbox) =>
@@ -163,6 +183,7 @@ test("purchase, fulfillment, and refund complete through Stripe", async ({
     );
     await expect(saveInfo).not.toBeChecked();
   }
+
   await form
     .getByRole("button", { name: /^(?:pay|pagar)$/iu })
     .last()
@@ -174,23 +195,30 @@ test("purchase, fulfillment, and refund complete through Stripe", async ({
     event = await findStripeEvent("checkout.session.completed", sessionId);
     expect(event).toBeDefined();
   }).toPass({ timeout: 30_000 });
+
   if (!event) {
     throw new Error("Stripe did not emit checkout.session.completed");
   }
+
   if (event.type !== "checkout.session.completed") {
     throw new Error("Stripe did not emit checkout.session.completed");
   }
+
   expect(event.data.object.amount_subtotal).toBe(priceAmount);
   const totalAmount = event.data.object.amount_total;
+
   if (totalAmount === null) {
     throw new Error("Stripe Checkout event did not contain its total");
   }
+
   const expectedTotal = new Intl.NumberFormat("es-MX", {
     currency: "MXN",
     style: "currency",
   }).format(totalAmount / 100);
+
   // SAFETY: events.list is unexpanded here, so the Payment Intent is an ID.
   const paymentIntentId = event.data.object.payment_intent as string | null;
+
   if (!paymentIntentId) {
     throw new Error("Stripe Checkout event did not contain a Payment Intent");
   }
@@ -206,12 +234,15 @@ test("purchase, fulfillment, and refund complete through Stripe", async ({
     baseURL,
     storageState: "e2e/.auth/admin.json",
   });
+
   try {
     const adminPage = await adminContext.newPage();
     await adminPage.goto("/admin/orders");
+
     const orderRow = adminPage
       .getByRole("row")
       .filter({ hasText: customerEmail });
+
     await expect(orderRow).toContainText("Pagado");
     await expect(orderRow).toContainText(expectedTotal);
     await orderRow.getByRole("link").click();
@@ -236,13 +267,16 @@ test("purchase, fulfillment, and refund complete through Stripe", async ({
       refundEvent = await findStripeEvent("charge.refunded", paymentIntentId);
       expect(refundEvent).toBeDefined();
     }).toPass({ timeout: 30_000 });
+
     if (!refundEvent) {
       throw new Error("Stripe did not emit charge.refunded");
     }
+
     const refundResponse = await postSignedEvent(
       adminPage.request,
       refundEvent
     );
+
     expect(refundResponse.status()).toBe(200);
     expect(await refundResponse.json()).toMatchObject({
       received: true,
@@ -254,9 +288,11 @@ test("purchase, fulfillment, and refund complete through Stripe", async ({
     ).toBeVisible();
 
     await adminPage.goto("/admin/products");
+
     const productRow = adminPage
       .getByRole("row")
       .filter({ hasText: productName });
+
     await productRow.getByRole("button", { name: /variante/u }).click();
     await expect(
       adminPage.getByRole("list", { name: `Variantes de ${productName}` })
@@ -275,11 +311,13 @@ test("does not start Checkout when Stock is insufficient", async ({
 }, testInfo) => {
   const productName = `Sin Stock E2E ${crypto.randomUUID().slice(0, 8)}`;
   const productId = await seedProduct(productName, "active");
+
   const variantId = await seedVariant({
     name: "Tapa dura",
     priceAmount: 25_000,
     productId,
   });
+
   await seedStock(variantId, 1);
 
   await addToCartFromStorefront(page, productId);

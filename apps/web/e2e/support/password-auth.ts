@@ -7,7 +7,6 @@ import type { Page } from "@playwright/test";
 
 import { alchemyDir } from "./env";
 
-// oxlint-disable-next-line sonarjs/no-hardcoded-passwords -- Public local-only E2E credential.
 export const password = "Patche-e2e-password-2026";
 const emailLabel = "Correo electrónico";
 const emailRoot = path.join(alchemyDir, "local/email/text");
@@ -17,27 +16,32 @@ export async function emailLink(email: string, endpoint: string) {
   let url: string | undefined;
   await expect
     .poll(async () => {
-      if (!existsSync(emailRoot)) {
-        return;
-      }
-      const entries = await readdir(emailRoot, { recursive: true });
+      const entries = existsSync(emailRoot)
+        ? await readdir(emailRoot, { recursive: true })
+        : [];
+
       const bodies = await Promise.all(
         entries
           .filter((entry) => entry.endsWith(".txt"))
           .map((entry) => readFile(path.join(emailRoot, entry), "utf-8"))
       );
+
       const urls = bodies
         .filter((body) => body.includes(email))
         .flatMap((body) =>
           [...body.matchAll(urlPattern)].map((match) => match[0])
         );
+
       url = urls.find((candidate) => candidate.includes(endpoint));
+
       return url;
     })
     .toBeDefined();
+
   if (!url) {
     throw new Error(`No ${endpoint} email for ${email}`);
   }
+
   return url;
 }
 
@@ -86,5 +90,6 @@ export async function registerCustomer(page: Page, name: string) {
   const email = `orders-${crypto.randomUUID()}@e2e.patche.test`;
   await page.context().clearCookies();
   await registerWithPassword(page, { email, name });
+
   return email;
 }

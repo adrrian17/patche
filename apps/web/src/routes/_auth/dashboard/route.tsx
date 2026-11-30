@@ -5,23 +5,6 @@ import { SiteHeader } from "@/components/storefront/site-header";
 import { listStoreCategories } from "@/functions/storefront";
 import type { StoreCategory } from "@/functions/storefront";
 
-export const Route = createFileRoute("/_auth/dashboard")({
-  beforeLoad: ({ context }) => {
-    if (context.session.user.role === "admin") {
-      throw redirect({ to: "/admin" });
-    }
-  },
-  // The header links are optional; a failure must never take the page down.
-  loader: async (): Promise<StoreCategory[]> => {
-    try {
-      return await listStoreCategories();
-    } catch {
-      return [];
-    }
-  },
-  component: DashboardLayout,
-});
-
 function DashboardLayout() {
   const { session } = Route.useRouteContext();
   const categories = Route.useLoaderData();
@@ -38,3 +21,20 @@ function DashboardLayout() {
     </div>
   );
 }
+
+export const Route = createFileRoute("/_auth/dashboard")({
+  beforeLoad: ({ context }) => {
+    if (context.session.user.role === "admin") {
+      throw redirect({ to: "/admin" });
+    }
+  },
+  // The header links are optional; a failure must never take the page down.
+  loader: async (): Promise<StoreCategory[]> => {
+    try {
+      return await listStoreCategories();
+    } catch {
+      return [];
+    }
+  },
+  component: DashboardLayout,
+});

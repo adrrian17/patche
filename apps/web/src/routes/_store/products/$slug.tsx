@@ -24,31 +24,6 @@ import type { StoreProduct } from "@/functions/storefront";
 import { addToCart, notifyAddedToCart } from "@/lib/cart";
 import { formatMoney } from "@/lib/format";
 
-export const Route = createFileRoute("/_store/products/$slug")({
-  component: ProductPage,
-  loader: async ({ params }) => {
-    const product = await getStoreProduct({ data: { slug: params.slug } });
-    if (!product) {
-      throw notFound();
-    }
-    const related = await listStoreProducts({
-      data: {
-        category: product.category?.slug,
-        excludeSlug: product.slug,
-        limit: 4,
-      },
-    });
-    return { product, related };
-  },
-  head: ({ loaderData }) => ({
-    meta: loaderData ? [{ title: `${loaderData.product.name} · Patche` }] : [],
-  }),
-  notFoundComponent: ProductNotFound,
-});
-
-const container = "mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8";
-const lowStockLimit = 5;
-
 function ProductNotFound() {
   return (
     <div
@@ -165,6 +140,7 @@ function AvailabilityNote({
       </p>
     );
   }
+
   if (variant.maxQuantity === 0) {
     return (
       <p className="text-sm font-medium text-slate-600">
@@ -172,6 +148,7 @@ function AvailabilityNote({
       </p>
     );
   }
+
   return (
     <p className="flex items-center gap-2 text-sm font-medium text-slate-700">
       <span
@@ -190,6 +167,7 @@ function AvailabilityNote({
 
 function PurchasePanel({ product }: { product: StoreProduct }) {
   const hydrated = useHydrated();
+
   const [selectedId, setSelectedId] = useState(
     () =>
       (
@@ -197,24 +175,31 @@ function PurchasePanel({ product }: { product: StoreProduct }) {
         product.variants[0]
       )?.id
   );
+
   const [quantity, setQuantity] = useState(1);
+
   const selected =
     product.variants.find(({ id }) => id === selectedId) ?? product.variants[0];
+
   const soldOut = selected.maxQuantity === 0;
+
   const pricesDiffer =
     new Set(product.variants.map(({ priceAmount }) => priceAmount)).size > 1;
+
   const buttonRef = useRef<HTMLButtonElement>(null);
   // The mobile bar shows only once the main button has scrolled out of view.
   const [inView, setInView] = useState(true);
   useEffect(() => {
     const button = buttonRef.current;
-    if (!button) {
-      return;
-    }
+
     const observer = new IntersectionObserver(([entry]) => {
       setInView(entry?.isIntersecting ?? true);
     });
-    observer.observe(button);
+
+    if (button) {
+      observer.observe(button);
+    }
+
     return () => observer.disconnect();
   }, []);
 
@@ -352,6 +337,7 @@ function Details({
 function ProductPage() {
   const { product, related } = Route.useLoaderData();
   const sellsDigital = product.variants.some(({ kind }) => kind === "digital");
+
   const sellsPhysical = product.variants.some(
     ({ kind }) => kind === "physical"
   );
@@ -453,3 +439,32 @@ function ProductPage() {
     </div>
   );
 }
+
+export const Route = createFileRoute("/_store/products/$slug")({
+  component: ProductPage,
+  loader: async ({ params }) => {
+    const product = await getStoreProduct({ data: { slug: params.slug } });
+
+    if (!product) {
+      throw notFound();
+    }
+
+    const related = await listStoreProducts({
+      data: {
+        category: product.category?.slug,
+        excludeSlug: product.slug,
+        limit: 4,
+      },
+    });
+
+    return { product, related };
+  },
+  head: ({ loaderData }) => ({
+    meta: loaderData ? [{ title: `${loaderData.product.name} · Patche` }] : [],
+  }),
+  notFoundComponent: ProductNotFound,
+});
+
+const container = "mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8";
+
+const lowStockLimit = 5;

@@ -55,12 +55,14 @@ test("an uploaded Digital File downloads through a paid Download Grant", async (
   const productName = `Planner Descargable ${suffix}`;
   const variantName = `PDF ${suffix}`;
   const productId = await seedProduct(productName, "active");
+
   const variantId = await seedVariant({
     kind: "digital",
     name: variantName,
     priceAmount: 9900,
     productId,
   });
+
   const file = digitalFixture(suffix);
 
   await uploadDigitalFileAsAdmin(page, productId, variantName, file);
@@ -68,21 +70,24 @@ test("an uploaded Digital File downloads through a paid Download Grant", async (
   const customerContext = await browser.newContext({
     baseURL,
   });
+
   try {
     const customerPage = await customerContext.newPage();
+
     const customerEmail = await registerCustomer(
       customerPage,
       "Cliente Descarga"
     );
+
     const { grantIds, orderId } = await seedOrder(customerEmail, {
       createdAt: new Date(),
       items: [
         {
           grant: "active",
           kind: "digital",
-          productName,
           quantity: 1,
           unitAmount: 9900,
+          productName,
           variantId,
           variantName,
         },
@@ -92,10 +97,12 @@ test("an uploaded Digital File downloads through a paid Download Grant", async (
     });
 
     await customerPage.goto(`/dashboard/orders/${orderId}`);
+
     const downloadButton = customerPage
       .getByRole("listitem")
       .filter({ hasText: variantName })
       .getByRole("button", { name: "Descargar" });
+
     await expect(downloadButton).toBeEnabled({ timeout: 25_000 });
     const downloadEvent = customerPage.waitForEvent("download");
     await downloadButton.click();
@@ -105,9 +112,11 @@ test("an uploaded Digital File downloads through a paid Download Grant", async (
     expect(downloaded).toEqual(file.buffer);
 
     const [grantId] = grantIds;
+
     const response = await customerContext.request.get(
       `/api/download/${grantId}`
     );
+
     expect(response.status()).toBe(200);
     expect(response.headers()).toMatchObject({
       "cache-control": "private, no-store",
@@ -136,22 +145,27 @@ test("the local upload route refuses Customers and unknown intents", async ({
 }, testInfo) => {
   const body = Buffer.from("%PDF-1.4\n%%EOF\n");
   const headers = { "content-type": "application/pdf" };
+
   const unknown = await page.request.put(
     "/api/admin/digital-uploads/no-such-intent",
     { data: body, headers }
   );
+
   expect(unknown.status()).toBe(404);
 
   const customerContext = await browser.newContext({
     baseURL,
   });
+
   try {
     const customerPage = await customerContext.newPage();
     await registerCustomer(customerPage, "Cliente Curioso");
+
     const forbidden = await customerContext.request.put(
       "/api/admin/digital-uploads/no-such-intent",
       { data: body, headers }
     );
+
     expect(forbidden.status()).toBe(403);
     await testInfo.attach("customer-dashboard", {
       body: await customerPage.screenshot({ fullPage: true }),

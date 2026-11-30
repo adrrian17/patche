@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, it } from "vite-plus/test";
 
 import type { Stripe } from "./index";
 import { processStripeEvent } from "./webhook-events";
@@ -11,6 +11,7 @@ class RecordingWebhookStore implements WebhookStore, WebhookTransaction {
 
   createOrder(session: Stripe.Checkout.Session): Promise<void> {
     this.calls.push(["createOrder", session.id]);
+
     return Promise.resolve();
   }
 
@@ -19,16 +20,19 @@ class RecordingWebhookStore implements WebhookStore, WebhookTransaction {
     reservationId: string | null
   ): Promise<void> {
     this.calls.push(["markPaymentFailed", paymentIntentId, reservationId]);
+
     return Promise.resolve();
   }
 
   markRefunded(paymentIntentId: string): Promise<void> {
     this.calls.push(["markRefunded", paymentIntentId]);
+
     return Promise.resolve();
   }
 
   releaseCheckoutSession(checkoutSessionId: string): Promise<void> {
     this.calls.push(["releaseCheckoutSession", checkoutSessionId]);
+
     return Promise.resolve();
   }
 
@@ -38,6 +42,7 @@ class RecordingWebhookStore implements WebhookStore, WebhookTransaction {
     effect: (transaction: WebhookTransaction) => Promise<void>
   ): Promise<boolean> {
     await effect(this);
+
     return true;
   }
 }
@@ -52,8 +57,8 @@ function stripeEvent(
   return { data: { object }, id: "evt_test", type } as unknown as Stripe.Event;
 }
 
-describe("processStripeEvent", () => {
-  test.each<{ event: Stripe.Event; expected: unknown[][]; name: string }>([
+describe(processStripeEvent, () => {
+  it.each<{ event: Stripe.Event; expected: unknown[][]; name: string }>([
     {
       event: stripeEvent("charge.refunded", {
         payment_intent: "pi_test",
@@ -94,12 +99,13 @@ describe("processStripeEvent", () => {
   ])("routes $name", async ({ event, expected }) => {
     const store = new RecordingWebhookStore();
 
-    expect(await processStripeEvent(event, store)).toBe("processed");
-    expect(store.calls).toEqual(expected);
+    await expect(processStripeEvent(event, store)).resolves.toBe("processed");
+    expect(store.calls).toStrictEqual(expected);
   });
 
-  test("rejects a refunded Charge without a Payment Intent", async () => {
+  it("rejects a refunded Charge without a Payment Intent", async () => {
     const store = new RecordingWebhookStore();
+
     const event = stripeEvent("charge.refunded", {
       payment_intent: null,
       refunded: true,
@@ -108,6 +114,6 @@ describe("processStripeEvent", () => {
     await expect(processStripeEvent(event, store)).rejects.toThrow(
       "El reembolso no incluye Payment Intent"
     );
-    expect(store.calls).toEqual([]);
+    expect(store.calls).toStrictEqual([]);
   });
 });

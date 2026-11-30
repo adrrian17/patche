@@ -36,22 +36,28 @@ export const createProduct = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const db = createDb();
+
     const slug = await uniqueSlug(data.name, async (candidate) => {
       const matchingProduct = await db
         .select({ id: product.id })
         .from(product)
         .where(eq(product.slug, candidate))
         .get();
+
       return Boolean(matchingProduct);
     });
+
     const products = await db
       .insert(product)
       .values({ ...data, slug })
       .returning();
+
     const [createdProduct] = products;
+
     if (!createdProduct) {
       throw new Error("No se pudo crear el Product");
     }
+
     return createdProduct;
   });
 
@@ -68,11 +74,13 @@ export const updateProduct = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const db = createDb();
+
     const current = await db
       .select()
       .from(product)
       .where(eq(product.id, data.id))
       .get();
+
     if (!current) {
       throw new Error(productNotFoundMessage);
     }
@@ -84,7 +92,9 @@ export const updateProduct = createServerFn({ method: "POST" })
       slug: current.slug,
       status: data.status,
     };
+
     await db.update(product).set(next).where(eq(product.id, data.id));
+
     return { ...current, ...next };
   });
 
@@ -93,6 +103,7 @@ export const archiveProduct = createServerFn({ method: "POST" })
   .validator(z.object({ id: idSchema }))
   .handler(async ({ data }) => {
     const db = createDb();
+
     const current = await db
       .select({
         status: product.status,
@@ -100,9 +111,11 @@ export const archiveProduct = createServerFn({ method: "POST" })
       .from(product)
       .where(eq(product.id, data.id))
       .get();
+
     if (!current) {
       throw new Error(productNotFoundMessage);
     }
+
     if (current.status === "archived") {
       return { status: "archived" as const };
     }
@@ -111,6 +124,7 @@ export const archiveProduct = createServerFn({ method: "POST" })
       .update(product)
       .set({ status: "archived" })
       .where(eq(product.id, data.id));
+
     return { status: "archived" as const };
   });
 
@@ -128,11 +142,13 @@ export const createVariant = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const db = createDb();
+
     const matchingProduct = await db
       .select({ id: product.id })
       .from(product)
       .where(eq(product.id, data.productId))
       .get();
+
     if (!matchingProduct) {
       throw new Error(productNotFoundMessage);
     }
@@ -141,10 +157,13 @@ export const createVariant = createServerFn({ method: "POST" })
       .insert(variant)
       .values({ ...data, currency: "mxn" })
       .returning();
+
     const [createdVariant] = variants;
+
     if (!createdVariant) {
       throw new Error("No se pudo crear la Variant");
     }
+
     return createdVariant;
   });
 
@@ -153,6 +172,7 @@ export const changeVariantPrice = createServerFn({ method: "POST" })
   .validator(z.object({ id: idSchema, priceAmount: priceSchema }))
   .handler(async ({ data }) => {
     const db = createDb();
+
     const current = await db
       .select({
         priceAmount: variant.priceAmount,
@@ -161,9 +181,11 @@ export const changeVariantPrice = createServerFn({ method: "POST" })
       .innerJoin(product, eq(variant.productId, product.id))
       .where(eq(variant.id, data.id))
       .get();
+
     if (!current) {
       throw new Error(variantNotFoundMessage);
     }
+
     if (current.priceAmount === data.priceAmount) {
       return { priceAmount: current.priceAmount };
     }
@@ -172,6 +194,7 @@ export const changeVariantPrice = createServerFn({ method: "POST" })
       .update(variant)
       .set({ priceAmount: data.priceAmount })
       .where(eq(variant.id, data.id));
+
     return { priceAmount: data.priceAmount };
   });
 
@@ -187,11 +210,13 @@ export const updateVariant = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const db = createDb();
+
     const current = await db
       .select()
       .from(variant)
       .where(eq(variant.id, data.id))
       .get();
+
     if (!current) {
       throw new Error(variantNotFoundMessage);
     }
@@ -201,7 +226,9 @@ export const updateVariant = createServerFn({ method: "POST" })
       name: data.name,
       sku: data.sku,
     };
+
     await db.update(variant).set(next).where(eq(variant.id, data.id));
+
     return { ...current, ...next };
   });
 
@@ -210,6 +237,7 @@ export const archiveVariant = createServerFn({ method: "POST" })
   .validator(z.object({ id: idSchema }))
   .handler(async ({ data }) => {
     const db = createDb();
+
     const current = await db
       .select({
         archivedAt: variant.archivedAt,
@@ -217,15 +245,18 @@ export const archiveVariant = createServerFn({ method: "POST" })
       .from(variant)
       .where(eq(variant.id, data.id))
       .get();
+
     if (!current) {
       throw new Error(variantNotFoundMessage);
     }
+
     if (current.archivedAt) {
       return { archivedAt: current.archivedAt };
     }
 
     const archivedAt = new Date();
     await db.update(variant).set({ archivedAt }).where(eq(variant.id, data.id));
+
     return { archivedAt };
   });
 
@@ -234,11 +265,13 @@ export const unarchiveVariant = createServerFn({ method: "POST" })
   .validator(z.object({ id: idSchema }))
   .handler(async ({ data }) => {
     const db = createDb();
+
     const current = await db
       .select({ id: variant.id })
       .from(variant)
       .where(eq(variant.id, data.id))
       .get();
+
     if (!current) {
       throw new Error(variantNotFoundMessage);
     }
@@ -247,6 +280,7 @@ export const unarchiveVariant = createServerFn({ method: "POST" })
       .update(variant)
       .set({ archivedAt: null })
       .where(eq(variant.id, data.id));
+
     return { archivedAt: null };
   });
 
@@ -260,12 +294,15 @@ export const reorderProductMedia = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const db = createDb();
+
     const current = await db
       .select({ id: productMedia.id })
       .from(productMedia)
       .where(eq(productMedia.productId, data.productId));
+
     const currentIds = new Set(current.map(({ id }) => id));
     const requestedIds = new Set(data.ids);
+
     if (
       requestedIds.size !== data.ids.length ||
       requestedIds.size !== currentIds.size ||
@@ -273,9 +310,11 @@ export const reorderProductMedia = createServerFn({ method: "POST" })
     ) {
       throw new Error("El orden no coincide con la Media del Product");
     }
+
     const [first, ...rest] = data.ids.map((id, sort) =>
       db.update(productMedia).set({ sort }).where(eq(productMedia.id, id))
     );
+
     if (first) {
       await db.batch([first, ...rest]);
     }
@@ -295,6 +334,7 @@ export const updateProductMediaAlt = createServerFn({ method: "POST" })
       .set({ alt: data.alt })
       .where(eq(productMedia.id, data.id))
       .returning({ id: productMedia.id });
+
     if (!updated.length) {
       throw new Error("Media no encontrada");
     }
@@ -305,18 +345,22 @@ export const deleteProductMedia = createServerFn({ method: "POST" })
   .validator(z.object({ id: idSchema }))
   .handler(async ({ data }) => {
     const db = createDb();
+
     const media = await db
       .select({ productId: productMedia.productId, r2Key: productMedia.r2Key })
       .from(productMedia)
       .where(eq(productMedia.id, data.id))
       .get();
+
     if (!media) {
       throw new Error("Media no encontrada");
     }
+
     // R2 goes first so a failure keeps the row and the admin can retry; an R2
     // delete is idempotent, so a retry after a failed D1 delete also finishes cleanly.
     await deleteStorageObjectWithRetry(getMediaBucket(), media.r2Key);
     await db.delete(productMedia).where(eq(productMedia.id, data.id));
+
     try {
       await deleteOrphanMedia(media.productId);
     } catch {

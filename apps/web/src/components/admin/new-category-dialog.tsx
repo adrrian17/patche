@@ -34,6 +34,7 @@ const categorySchema = z.object({
 export function NewCategoryDialog() {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+
   const form = useForm({
     defaultValues: { name: "" },
     onSubmit: async ({ value }) => {
@@ -56,6 +57,7 @@ export function NewCategoryDialog() {
     },
     validators: { onSubmit: categorySchema },
   });
+
   return (
     <Dialog onOpenChange={setOpen} open={open}>
       <DialogTrigger render={<Button />}>

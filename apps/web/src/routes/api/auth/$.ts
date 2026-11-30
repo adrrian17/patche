@@ -6,10 +6,12 @@ export const Route = createFileRoute("/api/auth/$")({
     handlers: {
       GET: ({ request }) => {
         const auth = createAuth();
+
         return auth.handler(request);
       },
       POST: ({ request }) => {
         const auth = createAuth();
+
         return auth.handler(request);
       },
     },

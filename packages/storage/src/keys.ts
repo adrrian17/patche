@@ -3,6 +3,7 @@ export function mediaObjectKey(productId: string, objectId: string): string {
 }
 
 export const homeImageSlots = ["hero", "washi", "pens"] as const;
+
 export type HomeImageSlot = (typeof homeImageSlots)[number];
 
 export function homeImageObjectKey(

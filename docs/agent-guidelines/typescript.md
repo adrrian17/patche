@@ -26,4 +26,4 @@ Apply these rules when changing TypeScript or JavaScript.
 ## Modules
 
 - Prefer direct imports over namespace imports.
-- Do not add barrel files. Existing barrels allowed by `oxlint.config.ts` are explicit exceptions.
+- Do not add barrel files. The barrels that the `overrides` in `vite.config.ts` allow are explicit exceptions.

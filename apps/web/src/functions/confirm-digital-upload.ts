@@ -12,6 +12,7 @@ import {
 import { adminMiddleware } from "@/middleware/admin";
 
 type Database = ReturnType<typeof createDb>;
+
 type BatchQuery = Parameters<Database["batch"]>[0][number];
 
 async function deleteReplacedObject(
@@ -22,6 +23,7 @@ async function deleteReplacedObject(
   if (!replacedKey) {
     return;
   }
+
   await deleteStorageObjectWithRetry(getDigitalBucket(), replacedKey);
   await db
     .update(digitalUploadIntent)
@@ -39,6 +41,7 @@ export const confirmDigitalUpload = createServerFn({ method: "POST" })
   .validator(z.object({ intentId: z.string().min(1).max(32) }))
   .handler(async ({ context, data }) => {
     const db = createDb();
+
     const intent = await db
       .select()
       .from(digitalUploadIntent)
@@ -49,17 +52,21 @@ export const confirmDigitalUpload = createServerFn({ method: "POST" })
         )
       )
       .get();
+
     if (!intent) {
       throw new Error("Upload Intent no encontrado");
     }
+
     if (intent.status === "confirmed") {
       await deleteReplacedObject(db, intent.id, intent.replacedKey);
+
       return {
         digitalFileKey: intent.finalKey,
         digitalFileName: intent.fileName,
         digitalFileSize: intent.expectedSize,
       };
     }
+
     if (intent.status !== "pending" && intent.status !== "uploaded") {
       throw new Error("Upload Intent no está listo para confirmar");
     }
@@ -81,11 +88,13 @@ export const confirmDigitalUpload = createServerFn({ method: "POST" })
       )
       .returning({ id: digitalUploadIntent.id })
       .get();
+
     if (!claimed) {
       throw new Error("Upload Intent ya está siendo confirmado");
     }
 
     const bucket = getDigitalBucket();
+
     const temporaryObject = await (async () => {
       try {
         return await bucket.get(intent.temporaryKey);
@@ -103,16 +112,20 @@ export const confirmDigitalUpload = createServerFn({ method: "POST" })
         } catch {
           // Preserve the original Storage lookup error for retry behavior.
         }
+
         throw error;
       }
     })();
+
     const objectMatches =
       temporaryObject?.size === intent.expectedSize &&
       temporaryObject.httpMetadata?.contentType === intent.contentType;
+
     if (!objectMatches) {
       if (temporaryObject) {
         await deleteStorageObjectWithRetry(bucket, intent.temporaryKey);
       }
+
       await db
         .update(digitalUploadIntent)
         .set({ status: "expired" })
@@ -128,6 +141,7 @@ export const confirmDigitalUpload = createServerFn({ method: "POST" })
       .from(variant)
       .where(eq(variant.id, intent.variantId))
       .get();
+
     if (!matchingVariant || matchingVariant.kind !== "digital") {
       await db
         .update(digitalUploadIntent)
@@ -140,6 +154,7 @@ export const confirmDigitalUpload = createServerFn({ method: "POST" })
       await bucket.put(intent.finalKey, temporaryObject.body, {
         httpMetadata: { contentType: intent.contentType },
       });
+
       const queries: BatchQuery[] = [
         db
           .update(variant)
@@ -166,6 +181,7 @@ export const confirmDigitalUpload = createServerFn({ method: "POST" })
             )
           ),
       ];
+
       // SAFETY: queries always contains the Variant and Intent updates above.
       await db.batch(queries as [BatchQuery, ...BatchQuery[]]);
     } catch (error) {
@@ -189,6 +205,7 @@ export const confirmDigitalUpload = createServerFn({ method: "POST" })
     } catch {
       // The R2 lifecycle rule removes abandoned objects under uploads/.
     }
+
     try {
       await deleteReplacedObject(
         db,

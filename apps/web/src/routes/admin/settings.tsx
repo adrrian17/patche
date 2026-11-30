@@ -24,52 +24,9 @@ import {
 } from "@/functions/store-settings";
 import { errorMessage } from "@/lib/errors";
 
-export const Route = createFileRoute("/admin/settings")({
-  component: SettingsPage,
-});
-
-function SettingsPage() {
-  const settings = useQuery({
-    queryFn: () => getStoreSettings(),
-    queryKey: ["admin", "settings"],
-  });
-  return (
-    <>
-      <AdminPageHeader icon={Settings2Icon} title="Ajustes" />
-      {settings.isPending && (
-        <p className="text-muted-foreground text-sm">Cargando ajustes…</p>
-      )}
-      {settings.isError && (
-        <div className="flex flex-col items-start gap-3">
-          <p className="text-destructive text-sm">
-            No se pudieron cargar los ajustes.
-          </p>
-          <Button
-            onClick={async () => await settings.refetch()}
-            size="sm"
-            variant="outline"
-          >
-            Reintentar
-          </Button>
-        </div>
-      )}
-      {settings.isSuccess && settings.data && (
-        <div className="flex flex-col gap-6">
-          <ShippingForm shippingRateAmount={settings.data.shippingRateAmount} />
-          <HomeImagesCard />
-        </div>
-      )}
-      {settings.isSuccess && !settings.data && (
-        <p className="text-destructive text-sm">
-          No se encontraron los ajustes.
-        </p>
-      )}
-    </>
-  );
-}
-
 function ShippingForm({ shippingRateAmount }: { shippingRateAmount: number }) {
   const queryClient = useQueryClient();
+
   const form = useForm({
     defaultValues: { pesos: shippingRateAmount / 100 },
     onSubmit: async ({ value }) => {
@@ -91,6 +48,7 @@ function ShippingForm({ shippingRateAmount }: { shippingRateAmount: number }) {
       }
     },
   });
+
   return (
     <Card className="max-w-xl rounded-xl shadow-sm">
       <CardHeader>
@@ -139,25 +97,21 @@ function ShippingForm({ shippingRateAmount }: { shippingRateAmount: number }) {
   );
 }
 
-const homeImageFields: { label: string; slot: HomeImageSlot }[] = [
-  { label: "Imagen principal", slot: "hero" },
-  { label: "Washi tapes", slot: "washi" },
-  { label: "Escritura fina", slot: "pens" },
-];
-const homeImagesQueryKey = ["admin", "home-images"];
-
 async function uploadHomeImage(slot: HomeImageSlot, file: File) {
   const body = new FormData();
   body.set("slot", slot);
   body.set("file", file);
+
   try {
     const response = await fetch("/api/admin/home-images", {
       body,
       method: "POST",
     });
+
     if (!response.ok) {
       throw new Error(await response.text());
     }
+
     return true;
   } catch (error) {
     toast.error(
@@ -166,8 +120,69 @@ async function uploadHomeImage(slot: HomeImageSlot, file: File) {
         "No se pudo subir la imagen"
       )
     );
+
     return false;
   }
+}
+
+function HomeImageField({
+  label,
+  slot,
+  url,
+}: {
+  label: string;
+  slot: HomeImageSlot;
+  url: string | null;
+}) {
+  const queryClient = useQueryClient();
+  const [uploading, setUploading] = useState(false);
+  const inputId = `home-image-${slot}`;
+
+  async function upload(file: File) {
+    setUploading(true);
+
+    const saved = await uploadHomeImage(slot, file).finally(() =>
+      setUploading(false)
+    );
+
+    if (saved) {
+      await queryClient.invalidateQueries({ queryKey: homeImagesQueryKey });
+      toast.success("Imagen guardada");
+    }
+  }
+
+  return (
+    <Field>
+      <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
+      <div className="flex items-center gap-4">
+        {url ? (
+          <img
+            alt=""
+            className="size-16 shrink-0 rounded-lg border object-cover"
+            src={url}
+          />
+        ) : (
+          <div className="bg-muted text-muted-foreground flex size-16 shrink-0 items-center justify-center rounded-lg border text-xs">
+            Vacía
+          </div>
+        )}
+        <Input
+          accept="image/avif,image/gif,image/jpeg,image/png,image/webp"
+          disabled={uploading}
+          id={inputId}
+          type="file"
+          onChange={async (event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+
+            if (file) {
+              await upload(file);
+            }
+          }}
+        />
+      </div>
+    </Field>
+  );
 }
 
 function HomeImagesCard() {
@@ -175,6 +190,7 @@ function HomeImagesCard() {
     queryFn: () => getHomeImages(),
     queryKey: homeImagesQueryKey,
   });
+
   return (
     <section aria-labelledby="home-images-title">
       <Card className="max-w-xl rounded-xl shadow-sm">
@@ -215,58 +231,55 @@ function HomeImagesCard() {
   );
 }
 
-function HomeImageField({
-  label,
-  slot,
-  url,
-}: {
-  label: string;
-  slot: HomeImageSlot;
-  url: string | null;
-}) {
-  const queryClient = useQueryClient();
-  const [uploading, setUploading] = useState(false);
-  const inputId = `home-image-${slot}`;
-
-  async function upload(file: File) {
-    setUploading(true);
-    const saved = await uploadHomeImage(slot, file);
-    setUploading(false);
-    if (saved) {
-      await queryClient.invalidateQueries({ queryKey: homeImagesQueryKey });
-      toast.success("Imagen guardada");
-    }
-  }
+function SettingsPage() {
+  const settings = useQuery({
+    queryFn: () => getStoreSettings(),
+    queryKey: ["admin", "settings"],
+  });
 
   return (
-    <Field>
-      <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
-      <div className="flex items-center gap-4">
-        {url ? (
-          <img
-            alt=""
-            className="size-16 shrink-0 rounded-lg border object-cover"
-            src={url}
-          />
-        ) : (
-          <div className="bg-muted text-muted-foreground flex size-16 shrink-0 items-center justify-center rounded-lg border text-xs">
-            Vacía
-          </div>
-        )}
-        <Input
-          accept="image/avif,image/gif,image/jpeg,image/png,image/webp"
-          disabled={uploading}
-          id={inputId}
-          type="file"
-          onChange={async (event) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (file) {
-              await upload(file);
-            }
-          }}
-        />
-      </div>
-    </Field>
+    <>
+      <AdminPageHeader icon={Settings2Icon} title="Ajustes" />
+      {settings.isPending && (
+        <p className="text-muted-foreground text-sm">Cargando ajustes…</p>
+      )}
+      {settings.isError && (
+        <div className="flex flex-col items-start gap-3">
+          <p className="text-destructive text-sm">
+            No se pudieron cargar los ajustes.
+          </p>
+          <Button
+            onClick={async () => await settings.refetch()}
+            size="sm"
+            variant="outline"
+          >
+            Reintentar
+          </Button>
+        </div>
+      )}
+      {settings.isSuccess && settings.data && (
+        <div className="flex flex-col gap-6">
+          <ShippingForm shippingRateAmount={settings.data.shippingRateAmount} />
+          <HomeImagesCard />
+        </div>
+      )}
+      {settings.isSuccess && !settings.data && (
+        <p className="text-destructive text-sm">
+          No se encontraron los ajustes.
+        </p>
+      )}
+    </>
   );
 }
+
+export const Route = createFileRoute("/admin/settings")({
+  component: SettingsPage,
+});
+
+const homeImageFields: { label: string; slot: HomeImageSlot }[] = [
+  { label: "Imagen principal", slot: "hero" },
+  { label: "Washi tapes", slot: "washi" },
+  { label: "Escritura fina", slot: "pens" },
+];
+
+const homeImagesQueryKey = ["admin", "home-images"];

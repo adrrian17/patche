@@ -15,15 +15,6 @@ import { PasswordInput } from "@/components/password-input";
 import { getHomeImages } from "@/functions/home-images";
 import { authClient } from "@/lib/auth-client";
 
-export const Route = createFileRoute("/reset-password")({
-  validateSearch: z.object({
-    error: z.string().optional(),
-    token: z.string().min(1).optional(),
-  }),
-  loader: () => getHomeImages(),
-  component: ResetPassword,
-});
-
 function ResetPassword() {
   const hydrated = useHydrated();
   const navigate = useNavigate();
@@ -35,19 +26,24 @@ function ResetPassword() {
 
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+
     if (!token || pending) {
       return;
     }
+
     const newPassword = String(
       new FormData(event.currentTarget).get("password")
     );
+
     setPending(true);
     setError(null);
+
     try {
       const { error: authError } = await authClient.resetPassword({
         newPassword,
         token,
       });
+
       if (authError) {
         setError(
           authError.code === "INVALID_TOKEN"
@@ -63,6 +59,7 @@ function ResetPassword() {
     } catch {
       setError("No pudimos guardar la contraseña. Inténtalo de nuevo.");
     }
+
     setPending(false);
   }
 
@@ -118,3 +115,12 @@ function ResetPassword() {
     </AuthShell>
   );
 }
+
+export const Route = createFileRoute("/reset-password")({
+  validateSearch: z.object({
+    error: z.string().optional(),
+    token: z.string().min(1).optional(),
+  }),
+  loader: () => getHomeImages(),
+  component: ResetPassword,
+});
