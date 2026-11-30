@@ -6,7 +6,7 @@
     "dev": "APP_ENV=development varlock run -- vp run --filter @patche/infra dev",
     "build": "vp run -r build",
     "check-types": "vp run -r check-types",
-    "check": "vp check && pnpm run check:type-aware",
+    "check": "vp check && vp run check:type-aware",
     "check:type-aware": "oxlint -c oxlint-type-aware.config.ts",
     "fix": "vp check --fix",
     "lint": "vp lint",

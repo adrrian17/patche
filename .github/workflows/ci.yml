@@ -228,7 +228,7 @@ jobs:
           changes="$(git status --porcelain -- packages/db/src/migrations)"
           if [[ -n "$changes" ]]; then
             echo "$changes"
-            echo "::error::Schema changed without a migration. Run pnpm db:generate locally and commit the result."
+            echo "::error::Schema changed without a migration. Run vp run db:generate locally and commit the result."
             exit 1
           fi
 

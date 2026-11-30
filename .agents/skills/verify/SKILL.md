@@ -11,11 +11,11 @@ All helpers live in `.claude/skills/verify/scripts/` and run from any directory 
 
 ## Isolation
 
-The app is pinned to port `3001` (`strictPort`, and Better Auth's URL is derived from it). Only ONE instance can run, so a verify run cannot coexist with the user's `pnpm dev` or a `pnpm test:e2e` run. `launch.sh` refuses to start when `:3001` is taken. Never stop a server you did not start; ask the user to stop theirs instead.
+The app is pinned to port `3001` (`strictPort`, and Better Auth's URL is derived from it). Only ONE instance can run, so a verify run cannot coexist with the user's `vp run dev` or a `vp run test:e2e` run. `launch.sh` refuses to start when `:3001` is taken. Never stop a server you did not start; ask the user to stop theirs instead.
 
 The verify instance uses its own Alchemy stage (`verify`) with a fresh local D1 and R2 each launch, and `APP_ENV=e2e`, so every secret except Stripe is a placeholder from `.env.schema`. It never touches the user's `dev_*` stage data.
 
-It needs a Stripe test-mode `STRIPE_SECRET_KEY` in the git-ignored `.env.local` or `.env.e2e.local` at the repository root. Check with `APP_ENV=e2e pnpm exec varlock load` if launch fails on secrets, and ask the user to add the key if it is missing.
+It needs a Stripe test-mode `STRIPE_SECRET_KEY` in the git-ignored `.env.local` or `.env.e2e.local` at the repository root. Check with `APP_ENV=e2e vp exec varlock load` if launch fails on secrets, and ask the user to add the key if it is missing.
 
 ## Launch
 
@@ -60,14 +60,14 @@ Writing a new drive:
 - Dialog triggers and the dev checkout form can miss clicks that land before hydration. Wrap them in `expect(async () => { ... }).toPass()` as `openDialog` in `admin-catalog.spec.ts` does.
 - Use a fresh `crypto.randomUUID()` suffix for every name you create; the database persists across drives within one launch.
 
-For a one-off look without a spec, `pnpm exec playwright screenshot http://localhost:3001/login out.png` from `apps/web` works for unauthenticated pages.
+For a one-off look without a spec, `vp exec playwright screenshot http://localhost:3001/login out.png` from `apps/web` works for unauthenticated pages.
 
 ## Evidence
 
 Each `drive.sh` run writes `.verify/evidence/<YYYYMMDD-HHMMSS>-<run-name>/`:
 
 - `run.log` is the Playwright console output.
-- `artifacts/<test>/` holds `trace.zip` (open with `pnpm exec playwright show-trace <path>` from `apps/web`), `test-finished-*.png`, and any file the drive writes with `testInfo.outputPath(...)`.
+- `artifacts/<test>/` holds `trace.zip` (open with `vp exec playwright show-trace <path>` from `apps/web`), `test-finished-*.png`, and any file the drive writes with `testInfo.outputPath(...)`.
 - `report/index.html` is the HTML report.
 
 Proof standards:

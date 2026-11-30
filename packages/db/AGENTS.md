@@ -19,21 +19,21 @@ This workspace owns the Drizzle schema, generated migrations, and the Cloudflare
 Run these from the repository root.
 
 ```bash
-pnpm db:generate
-pnpm db:studio
-pnpm check-types
+vp run db:generate
+vp run db:studio
+vp run check-types
 ```
 
 ## Conventions
 
 - Keep schema definitions in `src/schema`.
-- Generate migrations with `pnpm db:generate`, then review the generated SQL.
+- Generate migrations with `vp run db:generate`, then review the generated SQL.
 - Treat migrations deployed to a shared stage as append only. Add a corrective migration when needed.
 - Use the `DB` binding for runtime access.
 
 ## Gotchas
 
-- Local Studio discovers the latest SQLite database in Alchemy local state (`packages/infra/.alchemy/local`). Run `pnpm dev` first.
+- Local Studio discovers the latest SQLite database in Alchemy local state (`packages/infra/.alchemy/local`). Run `vp run dev` first.
 - Lint and formatting checks ignore `src/migrations`. Review migration SQL directly.
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

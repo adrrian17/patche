@@ -4,7 +4,7 @@
       {
         "hooks": [
           {
-            "command": "pnpm fix",
+            "command": "vp check --fix",
             "type": "command"
           }
         ],

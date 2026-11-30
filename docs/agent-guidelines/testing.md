@@ -12,13 +12,13 @@ Apply these rules when adding or changing tests.
 
 | Command | Runs | Files |
 | --- | --- | --- |
-| `pnpm test` | Vitest unit tests, through `vp test run` with the `test` block of the root `vite.config.ts` | `packages/*/src/**/*.test.ts`, `apps/web/src/**/*.test.ts` |
-| `pnpm test:integration` | Vitest in the Workers runtime against a local D1 database with every committed migration applied (`apps/web/vitest.config.ts`) | `apps/web/src/**/*.integration.ts` |
-| `pnpm test:e2e` | Playwright against `alchemy dev` with `APP_ENV=e2e` and a fresh local D1 database | `apps/web/e2e/**/*.spec.ts` |
+| `vp run test` | Vitest unit tests, through `vp test run` with the `test` block of the root `vite.config.ts` | `packages/*/src/**/*.test.ts`, `apps/web/src/**/*.test.ts` |
+| `vp run test:integration` | Vitest in the Workers runtime against a local D1 database with every committed migration applied (`apps/web/vitest.config.ts`) | `apps/web/src/**/*.integration.ts` |
+| `vp run test:e2e` | Playwright against `alchemy dev` with `APP_ENV=e2e` and a fresh local D1 database | `apps/web/e2e/**/*.spec.ts` |
 
-Pass a path to run part of the unit suite, for example `pnpm test packages/payments`.
+Pass a path to run part of the unit suite, for example `vp run test packages/payments`.
 
-E2E runs Stripe Checkout, so it needs a real Stripe test-mode key in the git-ignored root `.env.local` (`STRIPE_SECRET_KEY=sk_test_...`). Every other E2E value is a placeholder in `.env.schema`. CI passes the `STRIPE_SECRET_KEY_TEST` repository secret instead. Install Chromium once with `pnpm --filter web exec playwright install chromium`.
+E2E runs Stripe Checkout, so it needs a real Stripe test-mode key in the git-ignored root `.env.local` (`STRIPE_SECRET_KEY=sk_test_...`). Every other E2E value is a placeholder in `.env.schema`. CI passes the `STRIPE_SECRET_KEY_TEST` repository secret instead. Install Chromium once with `vp exec --filter web playwright install chromium`.
 
 ## Mechanics
 

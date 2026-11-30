@@ -16,8 +16,8 @@ cd "$root/apps/web"
 # Drives live outside apps/web and ESM ignores NODE_PATH, so link apps/web's dependencies
 # next to them (gitignored). Varlock supplies the e2e Stripe keys that stripe-events.ts reads.
 ln -sfn ../../../apps/web/node_modules "$skill/node_modules"
-APP_ENV=e2e pnpm exec varlock run -- \
-  pnpm exec playwright test -c "$skill/playwright.config.ts" "$@" 2>&1 | tee "$VERIFY_EVIDENCE/run.log"
+APP_ENV=e2e vp exec varlock run -- \
+  vp exec playwright test -c "$skill/playwright.config.ts" "$@" 2>&1 | tee "$VERIFY_EVIDENCE/run.log"
 status="${PIPESTATUS[0]}"
 echo "evidence: $VERIFY_EVIDENCE"
 exit "$status"

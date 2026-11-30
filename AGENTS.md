@@ -17,23 +17,23 @@ Tracer Bullet: prove the whole pipe with one thin working thread, then thicken o
 
 ## Commands
 
-Run these from the repository root.
+Run these from the repository root with `vp`, never `pnpm`. `vp run <script>` runs a `package.json` script. `vp dev`, `vp build`, `vp test`, and `vp check` are Vite+ built-ins that ignore those scripts, so `vp check` alone skips the type-aware rules. Install with `vp install`, add dependencies with `vp add`, and run binaries with `vp exec`.
 
-- `pnpm dev`: start the app on local D1, R2, and email at `http://localhost:3001`. It needs no secrets.
-- `pnpm fix`: format and apply lint autofixes.
-- `pnpm check`: format, lint, and the type-aware lint rules.
-- `pnpm check-types`: type-check every workspace.
-- `pnpm knip:check`: find unused files, dependencies, and exports.
-- `pnpm test`: unit tests. `pnpm test:integration`: Workers and D1 tests. `pnpm test:e2e`: Playwright. E2E needs a Stripe test-mode key in `.env.local` ([Infrastructure](docs/agent-guidelines/infrastructure.md)).
-- `pnpm db:generate`: generate a migration after a schema change.
-- Done means these pass, the same as CI: `pnpm check && pnpm check-types && pnpm knip:check && pnpm build && pnpm test && pnpm test:integration && pnpm test:e2e`, and `pnpm db:generate` leaves no change in `packages/db/src/migrations`.
+- `vp run dev`: start the app on local D1, R2, and email at `http://localhost:3001`. It needs no secrets.
+- `vp check --fix`: format and apply lint autofixes.
+- `vp run check`: format, lint, and the type-aware lint rules.
+- `vp run check-types`: type-check every workspace.
+- `vp run knip:check`: find unused files, dependencies, and exports.
+- `vp run test`: unit tests. `vp run test:integration`: Workers and D1 tests. `vp run test:e2e`: Playwright. E2E needs a Stripe test-mode key in `.env.local` ([Infrastructure](docs/agent-guidelines/infrastructure.md)).
+- `vp run db:generate`: generate a migration after a schema change.
+- Done means these pass, the same as CI: `vp run check && vp run check-types && vp run knip:check && vp run build && vp run test && vp run test:integration && vp run test:e2e`, and `vp run db:generate` leaves no change in `packages/db/src/migrations`.
 
 The pre-commit hook (`.vite-hooks/pre-commit`) runs `vp staged`. CI reports one required check, `Check`, which fails unless every job passed.
 
 ## Never
 
 - Never read, print, or commit values from `.env.local` or any other `.env*.local` file. Read `.env.schema` instead.
-- Never run `pnpm run deploy`, `pnpm destroy`, or `alchemy` unless asked. They change real Cloudflare resources.
+- Never run `vp run deploy`, `vp run destroy`, or `alchemy` unless asked. They change real Cloudflare resources.
 - Never edit a committed migration or its `snapshot.json`. Add a new migration instead.
 - Never add a lint suppression without a reason, and never bypass the pre-commit hook with `--no-verify`. Fix the cause.
 
@@ -41,14 +41,14 @@ The pre-commit hook (`.vite-hooks/pre-commit`) runs `vp staged`. CI reports one 
 
 Edit the source and rerun the command, never the output:
 
-- `packages/db/src/migrations/*/`: from `packages/db/src/schema`, with `pnpm db:generate`.
-- `apps/web/src/routeTree.gen.ts`: from `apps/web/src/routes`, by the TanStack Router plugin on `pnpm dev` or `pnpm build`. It is git-ignored.
+- `packages/db/src/migrations/*/`: from `packages/db/src/schema`, with `vp run db:generate`.
+- `apps/web/src/routeTree.gen.ts`: from `apps/web/src/routes`, by the TanStack Router plugin on `vp run dev` or `vp run build`. It is git-ignored.
 
 ## Hit every surface
 
 A change is done only when it reaches every surface it touches. Before you call work done, walk this list and say which entries applied.
 
-- Drizzle schema in `packages/db/src/schema` and the migration from `pnpm db:generate`.
+- Drizzle schema in `packages/db/src/schema` and the migration from `vp run db:generate`.
 - Server function in `apps/web/src/functions`, with the admin or authentication middleware from `apps/web/src/middleware`.
 - Route in `apps/web/src/routes` with loading, empty, and error states.
 - Both sides of the store: the admin page that manages the data and the storefront page that shows it.
@@ -65,9 +65,9 @@ When the operator corrects a repeated mistake, fix it and add a row here. A rule
 | Every lint suppression gives a reason, and unused suppressions fail. | `patche/require-suppression-reason` and `reportUnusedDisableDirectives` in `vite.config.ts` |
 | Client code imports no server package or `*.server` helper, except types. | `no-restricted-imports` in `vite.config.ts` |
 | Forms use TanStack Form, never `react-hook-form`. | `no-restricted-imports` in `vite.config.ts` |
-| No unnecessary type assertions. | `pnpm check:type-aware` (in `pnpm check` and the CI Lint job) |
+| No unnecessary type assertions. | `vp run check:type-aware` (in `vp run check` and the CI Lint job) |
 | Named components are function declarations, and so are named functions outside routes and components. | `react/function-component-definition` and `func-style` |
-| No unused files, dependencies, or exports. | `pnpm knip:check` (pre-commit and the CI Unused code job) |
+| No unused files, dependencies, or exports. | `vp run knip:check` (pre-commit and the CI Unused code job) |
 | A schema change ships with its migration. | The CI Migrations up to date job |
 | Only a verified Stripe webhook confirms payment, and totals are computed on the server. | Review only |
 | Tests import from `vite-plus/test`, not `vitest`. | Review only |

@@ -4,10 +4,10 @@ Vite+ (`vp`) runs Oxlint and Oxfmt with the `lint` and `fmt` blocks of the root 
 
 ## Commands
 
-- `pnpm check` runs `vp check` (format and lint) and then `pnpm check:type-aware`.
-- `pnpm fix` runs `vp check --fix`. A Claude Code hook in `.claude/settings.json` runs it after every edit.
-- `pnpm check:type-aware` runs the type-aware rules in `oxlint-type-aware.config.ts`. Today that is `typescript/no-unnecessary-type-assertion`. The file explains why it runs apart from `vp check` and why `typescript/no-unnecessary-condition` stays off.
-- `pnpm knip:check` runs the Knip file and dependency check and the export check, the same as the CI Unused code job. `pnpm knip` runs one full report.
+- `vp run check` runs `vp check` (format and lint) and then `vp run check:type-aware`.
+- `vp check --fix` runs `vp check --fix`. A Claude Code hook in `.claude/settings.json` runs it after every edit.
+- `vp run check:type-aware` runs the type-aware rules in `oxlint-type-aware.config.ts`. Today that is `typescript/no-unnecessary-type-assertion`. The file explains why it runs apart from `vp check` and why `typescript/no-unnecessary-condition` stays off.
+- `vp run knip:check` runs the Knip file and dependency check and the export check, the same as the CI Unused code job. `vp run knip` runs one full report.
 - The pre-commit hook (`.vite-hooks/pre-commit`) runs `vp staged`. The `staged` block of `vite.config.ts` runs `vp check --fix` on staged files and `vp run knip:check` when code, a `package.json`, or `knip.jsonc` is staged.
 
 ## Presets
@@ -36,4 +36,4 @@ Never add a suppression without a reason, and never widen one to a whole file to
 
 ## Paths the checks skip
 
-The checks ignore `packages/ui/**`, `packages/db/src/migrations/**`, the agent skill directories, and `.audit/**`. Review changes in those paths directly. `pnpm check` does not validate them.
+The checks ignore `packages/ui/**`, `packages/db/src/migrations/**`, the agent skill directories, and `.audit/**`. Review changes in those paths directly. `vp run check` does not validate them.

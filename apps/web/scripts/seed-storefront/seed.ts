@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
-// Seeds demo Products into the running local app (`pnpm dev` on :3001).
+// Seeds demo Products into the running local app (`vp run dev` on :3001).
 // Rerunning skips Products that already exist, matched by their `demo-` slug.
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as sleep } from "node:timers/promises";

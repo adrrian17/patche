@@ -22,7 +22,7 @@ function getLastActivity(databasePath: string): number {
 function findLocalD1Database(): string {
   if (!existsSync(localD1Directory)) {
     throw new Error(
-      "No se encontró la D1 local de Alchemy. Ejecuta `pnpm dev` primero."
+      "No se encontró la D1 local de Alchemy. Ejecuta `vp run dev` primero."
     );
   }
 
@@ -43,7 +43,7 @@ function findLocalD1Database(): string {
 
   if (!latestDatabase) {
     throw new Error(
-      "Alchemy todavía no ha creado una D1 local. Ejecuta `pnpm dev` primero."
+      "Alchemy todavía no ha creado una D1 local. Ejecuta `vp run dev` primero."
     );
   }
 
