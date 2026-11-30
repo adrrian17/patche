@@ -32,7 +32,7 @@ Never add a suppression without a reason, and never widen one to a whole file to
 
 ## Knip
 
-`knip.jsonc` lists the entry points that Knip cannot find by itself: TanStack route files, Nitro server plugins, E2E specs, scripts, and `alchemy.run.ts`. Before you add an `ignore` entry or an entry point, check whether the file or export is dead and delete it instead. Keep each new entry only with a comment that says why.
+`knip.jsonc` lists the entry points that Knip cannot find by itself: TanStack route files, Nitro server plugins, E2E specs, scripts, and `alchemy.run.ts`. It also ignores the unresolved `./routeTree.gen` import, because that file is git-ignored and a fresh checkout does not have it. Before you add an `ignore` entry or an entry point, check whether the file or export is dead and delete it instead. Keep each new entry only with a comment that says why.
 
 ## Paths the checks skip
 

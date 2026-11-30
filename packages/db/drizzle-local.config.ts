@@ -52,7 +52,11 @@ function findLocalD1Database(): string {
 
 export default defineConfig({
   dbCredentials: {
-    url: findLocalD1Database(),
+    // A getter, so that importing this file without a local D1 does not throw. Knip imports every config it finds,
+    // and CI has no local D1. Drizzle Kit reads the URL when it connects, and then the missing-D1 error surfaces.
+    get url() {
+      return findLocalD1Database();
+    },
   },
   dialect: "sqlite",
   schema: "./src/schema/index.ts",

@@ -14,6 +14,8 @@
       ],
       // Playwright starts the Alchemy dev server through `vp exec alchemy` from packages/infra.
       "ignoreBinaries": ["alchemy"],
+      // routeTree.gen.ts is git-ignored, so a fresh checkout such as the CI Unused code job does not have it yet.
+      "ignoreUnresolved": ["./routeTree.gen"],
     },
     "packages/infra": {
       // The alchemy CLI loads this file by name.
