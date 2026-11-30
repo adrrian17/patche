@@ -6,7 +6,7 @@ Patche is an online stationery store for notebooks, calendars, planners, and rel
 
 The repository contains the storefront and admin application, authentication, catalog and inventory management, Stripe checkout and webhook processing, digital file storage, shared UI, and Cloudflare infrastructure.
 
-GitHub Actions runs linting, formatting, build, type checks, package tests, and browser E2E tests on pushes to `main` and pull requests.
+GitHub Actions runs formatting, linting, type checks, Knip, the build, unit, integration, and browser E2E tests, and a migration check on pushes to `main` and pull requests. One aggregate `Check` job gates merges and deploys.
 
 ## Stack
 
@@ -128,12 +128,16 @@ Any other stage name deploys an isolated copy of the whole stack, for example `A
 
 ## Quality checks
 
+These are the checks CI runs:
+
 ```bash
 pnpm check
 pnpm check-types
+pnpm knip:check
+pnpm build
 pnpm test
 pnpm test:integration
-pnpm build
+pnpm test:e2e
 ```
 
 Use `pnpm fix` to apply automatic lint and formatting fixes.
@@ -168,6 +172,7 @@ patche/
 - `pnpm test:e2e`: run Playwright browser tests against local Cloudflare Workers and D1
 - `pnpm check`: check linting and formatting
 - `pnpm fix`: apply lint and formatting fixes
+- `pnpm knip:check`: find unused files, dependencies, and exports with Knip
 - `pnpm db:generate`: generate Drizzle migrations
 - `pnpm db:studio`: inspect the local Alchemy D1 database
 - `pnpm run deploy`: deploy production with Alchemy
