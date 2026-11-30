@@ -321,11 +321,16 @@ jobs:
       - name: Deploy or destroy
         if: steps.plan.outputs.action != 'skip'
         run: |
+          if [[ "$ACTION" == destroy ]]; then
+            # Same guard as preview-cleanup.yml: only pr-<number> stages, and only the expected preview resources.
+            bash scripts/guarded-destroy.sh "$STAGE" "$PULL_REQUEST"
+            exit
+          fi
           args=(--stage "$STAGE" --yes --no-input)
-          if [[ "$ACTION" == deploy && "$STAGE" == "production" ]]; then
+          if [[ "$STAGE" == "production" ]]; then
             args+=(--adopt)
           fi
-          vp exec varlock run --path ../../.env.schema -- alchemy "$ACTION" "${args[@]}"
+          vp exec varlock run --path ../../.env.schema -- alchemy deploy "${args[@]}"
         working-directory: packages/infra
         env:
           ACTION: ${{ steps.plan.outputs.action }}

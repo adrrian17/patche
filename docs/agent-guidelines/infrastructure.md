@@ -21,6 +21,6 @@ Varlock validates every value against the root `.env.schema`. `APP_ENV` picks th
 ## Deployment
 
 - `pnpm dev` runs `alchemy dev` in `packages/infra` against local emulators, with state in `packages/infra/.alchemy`. It needs no Cloudflare credentials.
-- GitHub Actions deploys after the `Check` job passes. A push to `main` deploys the `production` stage. Each pull request deploys an isolated `pr-<number>` stage with `APP_ENV=preview` and seeds its demo catalog. Closing the pull request destroys that stage.
+- GitHub Actions deploys after the `Check` job passes. A push to `main` deploys the `production` stage. Each pull request deploys an isolated `pr-<number>` stage with `APP_ENV=preview` and seeds its demo catalog. Closing the pull request destroys that stage, through `packages/infra/scripts/guarded-destroy.sh`, which refuses any stage but `pr-<number>` and any resource outside the preview allowlist. Both `preview-cleanup.yml` and the deploy job in `ci.yml` call it, so change the allowlist there only.
 - `pnpm run deploy` deploys `production` from a machine, with the production secrets exported in the shell. Connect Cloudflare once per machine with `pnpm exec alchemy profile edit`. Deployment state lives in Alchemy's Cloudflare state store, so every machine sees the same resources.
 - Run a deploy or destroy only when the operator asks. Inspect a stage's resources before `pnpm destroy --stage <stage>`. Destroying `production` needs explicit operator approval.

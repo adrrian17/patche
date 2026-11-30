@@ -10,6 +10,7 @@ This workspace defines the Alchemy stack deployed to Cloudflare. It provisions t
 | --- | --- |
 | `alchemy.run.ts` | Cloudflare resources, bindings, stages, and deployment output |
 | `package.json` | Pinned Alchemy and Effect versions plus deployment scripts |
+| `scripts/guarded-destroy.sh` | The only way CI destroys a preview: stage check, resource allowlist, then `alchemy destroy` |
 
 ## Commands
 
