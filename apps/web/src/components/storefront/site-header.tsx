@@ -1,3 +1,4 @@
+import type { ShippingOffer } from "@patche/payments/shipping";
 import {
   Sheet,
   SheetClose,
@@ -16,6 +17,7 @@ import {
 import type { StoreCategory } from "@/functions/storefront";
 import { cartCount, useCart } from "@/lib/cart";
 import type { PublicUser } from "@/lib/public-session";
+import { shippingBannerText } from "@/lib/shipping-copy";
 
 const focusRing =
   "focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2";
@@ -185,15 +187,17 @@ function CategoryNav({
 
 export function SiteHeader({
   categories,
+  shippingOffer,
   user,
 }: {
   categories: StoreCategory[];
+  shippingOffer: ShippingOffer | null;
   user: PublicUser | null;
 }) {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur supports-backdrop-filter:bg-white/85">
       <p className="bg-brand px-4 py-1.5 text-center text-xs font-medium text-slate-900">
-        Envío a todo México con tarifa fija.{" "}
+        {shippingBannerText(shippingOffer)}{" "}
         <span className="hidden sm:inline">
           Tus descargas digitales quedan listas al pagar.
         </span>

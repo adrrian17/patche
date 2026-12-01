@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { startCheckout } from "./checkout";
 import type { CheckoutDependencies } from "./checkout";
+import type { ShippingPolicy } from "./shipping";
 
 const inventoryDependencies = {
   activateInventoryReservation() {
@@ -29,6 +30,67 @@ const inventoryDependencies = {
   | "reserveInventory"
 >;
 
+async function shippingOptionsFor(
+  policy: ShippingPolicy,
+  items: { quantity: number; variantId: string }[]
+) {
+  let capturedParams: Stripe.Checkout.SessionCreateParams | undefined;
+
+  const dependencies: CheckoutDependencies = {
+    ...inventoryDependencies,
+    createSession(params) {
+      capturedParams = params;
+
+      return Promise.resolve({
+        id: "cs_test",
+        url: "https://checkout.test",
+      });
+    },
+    getShippingPolicy() {
+      return Promise.resolve(policy);
+    },
+    getVariants() {
+      return Promise.resolve([
+        {
+          id: "variant_physical",
+          kind: "physical",
+          name: "A5",
+          priceAmount: 10_000,
+          productName: "Cuaderno",
+          stock: 10,
+        },
+        {
+          id: "variant_digital",
+          kind: "digital",
+          name: "PDF",
+          priceAmount: 5000,
+          productName: "Planner",
+          stock: 0,
+        },
+      ]);
+    },
+  };
+
+  await startCheckout(
+    { items, customerId: "customer_1", origin: "https://patche.mx" },
+    dependencies
+  );
+
+  return capturedParams?.shipping_options;
+}
+
+function option(displayName: string, amount: number) {
+  return [
+    {
+      shipping_rate_data: {
+        display_name: displayName,
+        fixed_amount: { amount, currency: "mxn" },
+        type: "fixed_amount",
+      },
+    },
+  ];
+}
+
 describe(startCheckout, () => {
   it("blocks checkout when a Physical Variant has no Stock", async () => {
     let sessionsCreated = 0;
@@ -40,8 +102,11 @@ describe(startCheckout, () => {
 
         return Promise.resolve({ id: "cs_test", url: "https://checkout.test" });
       },
-      getShippingRateAmount() {
-        return Promise.resolve(1000);
+      getShippingPolicy() {
+        return Promise.resolve({
+          freeShippingMinimumAmount: 0,
+          rateAmount: 1000,
+        });
       },
       getVariants() {
         return Promise.resolve([
@@ -82,8 +147,11 @@ describe(startCheckout, () => {
 
         return Promise.resolve({ id: "cs_test", url: "https://checkout.test" });
       },
-      getShippingRateAmount() {
-        return Promise.resolve(1500);
+      getShippingPolicy() {
+        return Promise.resolve({
+          freeShippingMinimumAmount: 0,
+          rateAmount: 1500,
+        });
       },
       getVariants() {
         return Promise.resolve([
@@ -169,8 +237,11 @@ describe(startCheckout, () => {
 
         return Promise.resolve({ id: "cs_test", url: "https://checkout.test" });
       },
-      getShippingRateAmount() {
-        return Promise.resolve(1500);
+      getShippingPolicy() {
+        return Promise.resolve({
+          freeShippingMinimumAmount: 0,
+          rateAmount: 1500,
+        });
       },
       getVariants() {
         return Promise.resolve([
@@ -238,7 +309,7 @@ describe(startCheckout, () => {
 
   it("does not request shipping for a digital-only cart", async () => {
     let capturedParams: Stripe.Checkout.SessionCreateParams | undefined;
-    let shippingRateReads = 0;
+    let shippingPolicyReads = 0;
 
     const dependencies: CheckoutDependencies = {
       ...inventoryDependencies,
@@ -247,10 +318,13 @@ describe(startCheckout, () => {
 
         return Promise.resolve({ id: "cs_test", url: "https://checkout.test" });
       },
-      getShippingRateAmount() {
-        shippingRateReads += 1;
+      getShippingPolicy() {
+        shippingPolicyReads += 1;
 
-        return Promise.resolve(1500);
+        return Promise.resolve({
+          freeShippingMinimumAmount: 0,
+          rateAmount: 1500,
+        });
       },
       getVariants() {
         return Promise.resolve([
@@ -277,7 +351,92 @@ describe(startCheckout, () => {
 
     expect(capturedParams?.shipping_address_collection).toBeUndefined();
     expect(capturedParams?.shipping_options).toBeUndefined();
-    expect(shippingRateReads).toBe(0);
+    expect(shippingPolicyReads).toBe(0);
+  });
+
+  describe("free shipping minimum", () => {
+    it("charges the rate when the subtotal is below the minimum", async () => {
+      await expect(
+        shippingOptionsFor(
+          { freeShippingMinimumAmount: 20_000, rateAmount: 1500 },
+          [{ quantity: 1, variantId: "variant_physical" }]
+        )
+      ).resolves.toStrictEqual(option("Envío", 1500));
+    });
+
+    it("makes shipping free when the subtotal equals the minimum", async () => {
+      await expect(
+        shippingOptionsFor(
+          { freeShippingMinimumAmount: 20_000, rateAmount: 1500 },
+          [{ quantity: 2, variantId: "variant_physical" }]
+        )
+      ).resolves.toStrictEqual(option("Envío gratis", 0));
+    });
+
+    it("counts Digital lines toward the subtotal", async () => {
+      await expect(
+        shippingOptionsFor(
+          { freeShippingMinimumAmount: 15_000, rateAmount: 1500 },
+          [
+            { quantity: 1, variantId: "variant_physical" },
+            { quantity: 1, variantId: "variant_digital" },
+          ]
+        )
+      ).resolves.toStrictEqual(option("Envío gratis", 0));
+    });
+
+    it("always charges the rate when the minimum is 0", async () => {
+      await expect(
+        shippingOptionsFor({ freeShippingMinimumAmount: 0, rateAmount: 1500 }, [
+          { quantity: 5, variantId: "variant_physical" },
+        ])
+      ).resolves.toStrictEqual(option("Envío", 1500));
+    });
+
+    it("never reads the policy for a digital-only cart", async () => {
+      let reads = 0;
+
+      const dependencies: CheckoutDependencies = {
+        ...inventoryDependencies,
+        createSession() {
+          return Promise.resolve({
+            id: "cs_test",
+            url: "https://checkout.test",
+          });
+        },
+        getShippingPolicy() {
+          reads += 1;
+
+          return Promise.resolve({
+            freeShippingMinimumAmount: 1,
+            rateAmount: 1500,
+          });
+        },
+        getVariants() {
+          return Promise.resolve([
+            {
+              id: "variant_digital",
+              kind: "digital",
+              name: "PDF",
+              priceAmount: 5000,
+              productName: "Planner",
+              stock: 0,
+            },
+          ]);
+        },
+      };
+
+      await startCheckout(
+        {
+          customerId: "customer_1",
+          items: [{ quantity: 1, variantId: "variant_digital" }],
+          origin: "https://patche.mx",
+        },
+        dependencies
+      );
+
+      expect(reads).toBe(0);
+    });
   });
 
   it("allows checkout metadata at Stripe's 500-character boundary", async () => {
@@ -294,8 +453,8 @@ describe(startCheckout, () => {
 
         return Promise.resolve({ id: "cs_test", url: "https://checkout.test" });
       },
-      getShippingRateAmount() {
-        return Promise.resolve(0);
+      getShippingPolicy() {
+        return Promise.resolve({ freeShippingMinimumAmount: 0, rateAmount: 0 });
       },
       getVariants() {
         return Promise.resolve(
@@ -337,8 +496,8 @@ describe(startCheckout, () => {
 
         return Promise.resolve({ id: "cs_test", url: "https://checkout.test" });
       },
-      getShippingRateAmount() {
-        return Promise.resolve(0);
+      getShippingPolicy() {
+        return Promise.resolve({ freeShippingMinimumAmount: 0, rateAmount: 0 });
       },
       getVariants() {
         return Promise.resolve([]);
@@ -375,8 +534,11 @@ describe(startCheckout, () => {
 
         return Promise.resolve();
       },
-      getShippingRateAmount() {
-        return Promise.resolve(1000);
+      getShippingPolicy() {
+        return Promise.resolve({
+          freeShippingMinimumAmount: 0,
+          rateAmount: 1000,
+        });
       },
       getVariants() {
         return Promise.resolve([
@@ -427,8 +589,11 @@ describe(startCheckout, () => {
 
         return Promise.resolve({ id: "cs_recovered", url: null });
       },
-      getShippingRateAmount() {
-        return Promise.resolve(1000);
+      getShippingPolicy() {
+        return Promise.resolve({
+          freeShippingMinimumAmount: 0,
+          rateAmount: 1000,
+        });
       },
       getVariants() {
         return Promise.resolve([
@@ -474,8 +639,11 @@ describe(startCheckout, () => {
       expireSession() {
         return Promise.reject(new Error("Stripe unavailable"));
       },
-      getShippingRateAmount() {
-        return Promise.resolve(1000);
+      getShippingPolicy() {
+        return Promise.resolve({
+          freeShippingMinimumAmount: 0,
+          rateAmount: 1000,
+        });
       },
       getVariants() {
         return Promise.resolve([

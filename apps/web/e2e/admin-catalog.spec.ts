@@ -225,3 +225,22 @@ test("saves the shipping rate to the catalog settings", async ({
     contentType: "image/png",
   });
 });
+
+test("saves the free shipping minimum next to the shipping rate", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/admin/settings");
+  await page.getByLabel("Monto en MXN").fill("99");
+  await page.getByLabel("Envío gratis desde (MXN)").fill("599.50");
+  await page.getByRole("button", { name: "Guardar tarifa" }).click();
+  await expect(page.getByText("Tarifa guardada")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Monto en MXN")).toHaveValue("99");
+  await expect(page.getByLabel("Envío gratis desde (MXN)")).toHaveValue(
+    "599.5"
+  );
+  await testInfo.attach("free-shipping-minimum", {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: "image/png",
+  });
+});

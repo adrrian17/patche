@@ -7,7 +7,8 @@ import {
   variantKinds,
 } from "@patche/db/schema/catalog";
 import { stockMovement } from "@patche/db/schema/inventory";
-import { storeSetting } from "@patche/db/schema/settings";
+import { shippingOffer } from "@patche/payments/shipping";
+import type { ShippingOffer } from "@patche/payments/shipping";
 import { mediaPublicUrl } from "@patche/storage";
 import { createServerFn } from "@tanstack/react-start";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
@@ -16,6 +17,7 @@ import { z } from "zod";
 
 import { catalogSorts } from "@/lib/catalog";
 import type { CatalogSort, VariantKind } from "@/lib/catalog";
+import { readShippingPolicy } from "@/lib/shipping-policy.server";
 import { getMediaPublicBaseUrl } from "@/lib/storage.server";
 
 export interface StoreImage {
@@ -51,7 +53,6 @@ export interface StoreProductCard {
 
 const maxCartQuantity = 99;
 const lowStockLimit = 5;
-const shippingRateKey = "shipping_rate_amount";
 
 function toMaxQuantity(kind: VariantKind, stock: number) {
   return kind === "digital" ? 1 : Math.max(0, Math.min(stock, maxCartQuantity));
@@ -253,6 +254,13 @@ export const listStoreCategories = createServerFn({ method: "GET" }).handler(
       .orderBy(asc(category.name))
 );
 
+// Public on purpose: the storefront banner, footer, and product page promise
+// shipping terms before any cart exists.
+export const getShippingOffer = createServerFn({ method: "GET" }).handler(
+  async (): Promise<ShippingOffer> =>
+    shippingOffer(await readShippingPolicy(createDb()))
+);
+
 export type StoreCategory = Awaited<
   ReturnType<typeof listStoreCategories>
 >[number];
@@ -337,10 +345,13 @@ export const getCartDetails = createServerFn({ method: "POST" })
     const db = createDb();
 
     if (data.variantIds.length === 0) {
-      return { lines: [], shippingRateAmount: 0 };
+      return {
+        lines: [],
+        shippingPolicy: { freeShippingMinimumAmount: 0, rateAmount: 0 },
+      };
     }
 
-    const [variants, setting] = await Promise.all([
+    const [variants, shippingPolicy] = await Promise.all([
       db
         .select({
           id: variant.id,
@@ -363,11 +374,7 @@ export const getCartDetails = createServerFn({ method: "POST" })
           )
         )
         .groupBy(variant.id),
-      db
-        .select({ value: storeSetting.value })
-        .from(storeSetting)
-        .where(eq(storeSetting.key, shippingRateKey))
-        .get(),
+      readShippingPolicy(db),
     ]);
 
     const productIds = [...new Set(variants.map((row) => row.productId))];
@@ -404,6 +411,6 @@ export const getCartDetails = createServerFn({ method: "POST" })
         productSlug: row.productSlug,
         variant: toStoreVariant(row),
       })),
-      shippingRateAmount: Number(setting?.value ?? 0),
+      shippingPolicy,
     };
   });

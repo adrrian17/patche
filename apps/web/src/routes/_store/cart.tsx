@@ -1,3 +1,5 @@
+import { shippingAmountFor, shippingOffer } from "@patche/payments/shipping";
+import type { ShippingPolicy } from "@patche/payments/shipping";
 import { useQuery } from "@tanstack/react-query";
 import {
   Link,
@@ -37,6 +39,7 @@ import {
 } from "@/lib/cart";
 import { errorMessage } from "@/lib/errors";
 import { formatMoney } from "@/lib/format";
+import { cartShippingNote } from "@/lib/shipping-copy";
 
 function Suggestions({
   exclude,
@@ -193,6 +196,61 @@ function EmptyCart() {
   );
 }
 
+interface ShippingSummary {
+  amount: number;
+  applies: boolean;
+  // Cents still missing to reach the Free Shipping Minimum; 0 when not applicable.
+  missingForFree: number;
+}
+
+function summarizeShipping(
+  policy: ShippingPolicy | undefined,
+  hasPhysical: boolean,
+  subtotal: number
+): ShippingSummary {
+  if (!(hasPhysical && policy)) {
+    return { amount: 0, applies: false, missingForFree: 0 };
+  }
+
+  const amount = shippingAmountFor(policy, subtotal);
+  const minimum = policy.freeShippingMinimumAmount;
+
+  return {
+    amount,
+    applies: true,
+    missingForFree: amount > 0 && minimum > 0 ? minimum - subtotal : 0,
+  };
+}
+
+function shippingLabel({ amount, applies }: ShippingSummary) {
+  if (!applies) {
+    return "No aplica";
+  }
+
+  return amount === 0 ? "Gratis" : formatMoney(amount);
+}
+
+function ShippingRows({ summary }: { summary: ShippingSummary }) {
+  return (
+    <>
+      <div className="flex justify-between">
+        <dt>Envío</dt>
+        <dd className="text-slate-900 tabular-nums">
+          {shippingLabel(summary)}
+        </dd>
+      </div>
+      {summary.missingForFree > 0 ? (
+        <div>
+          <dt className="sr-only">Envío gratis</dt>
+          <dd className="text-brand-ink text-sm font-medium">
+            Te faltan {formatMoney(summary.missingForFree)} para envío gratis
+          </dd>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 function CartPage() {
   const hydrated = useHydrated();
   const lines = useCart();
@@ -241,7 +299,9 @@ function CartPage() {
     ({ detail }) => detail.variant.kind === "physical"
   );
 
-  const shipping = hasPhysical ? (details.data?.shippingRateAmount ?? 0) : 0;
+  const policy = details.data?.shippingPolicy;
+  const shippingSummary = summarizeShipping(policy, hasPhysical, subtotal);
+  const shipping = shippingSummary.amount;
   const count = cartCount(lines);
   const loading = !hydrated || (lines.length > 0 && !details.data);
 
@@ -338,12 +398,7 @@ function CartPage() {
                     {formatMoney(subtotal)}
                   </dd>
                 </div>
-                <div className="flex justify-between">
-                  <dt>Envío</dt>
-                  <dd className="text-slate-900 tabular-nums">
-                    {hasPhysical ? formatMoney(shipping) : "No aplica"}
-                  </dd>
-                </div>
+                <ShippingRows summary={shippingSummary} />
                 <div className="flex items-baseline justify-between border-t border-slate-200 pt-4">
                   <dt className="font-semibold text-slate-900">Total</dt>
                   <dd className="text-2xl font-semibold text-slate-900 tabular-nums">
@@ -366,7 +421,7 @@ function CartPage() {
                     aria-hidden
                     className="text-brand-ink mt-0.5 size-4 shrink-0"
                   />
-                  Envío con tarifa fija. Los productos digitales no pagan envío.
+                  {cartShippingNote(policy ? shippingOffer(policy) : null)}
                 </li>
                 <li className="flex items-start gap-3">
                   <ShieldCheckIcon

@@ -46,6 +46,8 @@ Online stationery store (notebooks, calendars, planners) selling physical and di
 
 **Fulfillment Status**: Where the goods are for an Order: unfulfilled, shipped, or delivered. Digital-only Orders are delivered as soon as payment succeeds. _Avoid_: Shipping status, order status
 
-**Shipping Rate**: The single flat amount, set by the Admin, charged on any Order containing a Physical Variant. _Avoid_: Shipping cost, delivery fee, freight
+**Shipping Rate**: The single flat amount, set by the Admin, charged on any Order containing a Physical Variant, unless the Order reaches the Free Shipping Minimum. _Avoid_: Shipping cost, delivery fee, freight
+
+**Free Shipping Minimum**: The Order subtotal, set by the Admin, at or above which shipping is free. The subtotal counts every Order Item, Physical and Digital, and excludes shipping. Zero turns it off, so the Shipping Rate is always charged. _Avoid_: Free shipping threshold, shipping waiver
 
 **Download Grant**: A Customer's right to fetch the Digital File of a Digital Variant they bought, tied to an Order Item. Revoked when the Order is refunded. _Avoid_: License, download link, entitlement

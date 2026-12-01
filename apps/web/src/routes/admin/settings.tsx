@@ -7,7 +7,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@patche/ui/components/card";
-import { Field, FieldGroup, FieldLabel } from "@patche/ui/components/field";
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@patche/ui/components/field";
 import { Input } from "@patche/ui/components/input";
 import { useForm } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -20,19 +25,31 @@ import { AdminPageHeader } from "@/components/admin/page-header";
 import { getHomeImages } from "@/functions/home-images";
 import {
   getStoreSettings,
-  updateShippingRate,
+  updateShippingPolicy,
 } from "@/functions/store-settings";
 import { errorMessage } from "@/lib/errors";
 
-function ShippingForm({ shippingRateAmount }: { shippingRateAmount: number }) {
+function ShippingForm({
+  freeShippingMinimumAmount,
+  shippingRateAmount,
+}: {
+  freeShippingMinimumAmount: number;
+  shippingRateAmount: number;
+}) {
   const queryClient = useQueryClient();
 
   const form = useForm({
-    defaultValues: { pesos: shippingRateAmount / 100 },
+    defaultValues: {
+      freeMinimumPesos: freeShippingMinimumAmount / 100,
+      pesos: shippingRateAmount / 100,
+    },
     onSubmit: async ({ value }) => {
       try {
-        await updateShippingRate({
-          data: { shippingRateAmount: Math.round(value.pesos * 100) },
+        await updateShippingPolicy({
+          data: {
+            freeShippingMinimumAmount: Math.round(value.freeMinimumPesos * 100),
+            shippingRateAmount: Math.round(value.pesos * 100),
+          },
         });
         await queryClient.invalidateQueries({
           queryKey: ["admin", "settings"],
@@ -58,7 +75,7 @@ function ShippingForm({ shippingRateAmount }: { shippingRateAmount: number }) {
         </CardTitle>
         <CardDescription>
           Se cobra una vez cuando el checkout contiene al menos un producto
-          físico.
+          físico, salvo que el subtotal alcance el mínimo de envío gratis.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -83,6 +100,29 @@ function ShippingForm({ shippingRateAmount }: { shippingRateAmount: number }) {
                       field.handleChange(event.target.valueAsNumber)
                     }
                   />
+                </Field>
+              )}
+            </form.Field>
+            <form.Field name="freeMinimumPesos">
+              {(field) => (
+                <Field>
+                  <FieldLabel htmlFor="free-shipping-minimum">
+                    Envío gratis desde (MXN)
+                  </FieldLabel>
+                  <Input
+                    aria-describedby="free-shipping-minimum-help"
+                    id="free-shipping-minimum"
+                    min="0"
+                    step="0.01"
+                    type="number"
+                    value={field.state.value}
+                    onChange={(event) =>
+                      field.handleChange(event.target.valueAsNumber)
+                    }
+                  />
+                  <FieldDescription id="free-shipping-minimum-help">
+                    Deja 0 para cobrar siempre el envío.
+                  </FieldDescription>
                 </Field>
               )}
             </form.Field>
@@ -259,7 +299,10 @@ function SettingsPage() {
       )}
       {settings.isSuccess && settings.data && (
         <div className="flex flex-col gap-6">
-          <ShippingForm shippingRateAmount={settings.data.shippingRateAmount} />
+          <ShippingForm
+            freeShippingMinimumAmount={settings.data.freeShippingMinimumAmount}
+            shippingRateAmount={settings.data.shippingRateAmount}
+          />
           <HomeImagesCard />
         </div>
       )}

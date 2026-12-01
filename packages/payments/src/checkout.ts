@@ -1,5 +1,8 @@
 import type Stripe from "stripe";
 
+import { shippingAmountFor } from "./shipping";
+import type { ShippingPolicy } from "./shipping";
+
 const stripeMetadataValueMaxLength = 500;
 const stripeCheckoutSeconds = 35 * 60;
 const checkoutReservationSeconds = 36 * 60;
@@ -33,7 +36,7 @@ export interface CheckoutDependencies {
     params: Stripe.Checkout.SessionCreateParams,
     options: Stripe.RequestOptions
   ) => Promise<CheckoutSessionResult>;
-  getShippingRateAmount: () => Promise<number>;
+  getShippingPolicy: () => Promise<ShippingPolicy>;
   getVariants: (variantIds: string[]) => Promise<CheckoutVariant[]>;
   releaseInventoryReservation: (reservationId: string) => Promise<void>;
   reserveInventory: (
@@ -62,6 +65,18 @@ async function createSessionWithRecovery(
     // Stripe accepted the first request but its response was lost.
     return dependencies.createSession(params, { idempotencyKey });
   }
+}
+
+function shippingOption(
+  amount: number
+): Stripe.Checkout.SessionCreateParams.ShippingOption {
+  return {
+    shipping_rate_data: {
+      display_name: amount === 0 ? "Envío gratis" : "Envío",
+      fixed_amount: { amount, currency: "mxn" },
+      type: "fixed_amount",
+    },
+  };
 }
 
 export async function startCheckout(
@@ -99,8 +114,11 @@ export async function startCheckout(
     return variant;
   }
 
+  let subtotalAmount = 0;
+
   for (const item of input.items) {
     const variant = requireVariant(item.variantId);
+    subtotalAmount += variant.priceAmount * item.quantity;
 
     if (variant.kind === "physical") {
       physicalItems.push(item);
@@ -113,8 +131,8 @@ export async function startCheckout(
 
   const hasPhysicalItem = physicalItems.length > 0;
 
-  const shippingRateAmount = hasPhysicalItem
-    ? await dependencies.getShippingRateAmount()
+  const shippingAmount = hasPhysicalItem
+    ? shippingAmountFor(await dependencies.getShippingPolicy(), subtotalAmount)
     : 0;
 
   const stripeExpiresAt = new Date(Date.now() + stripeCheckoutSeconds * 1000);
@@ -180,15 +198,7 @@ export async function startCheckout(
       metadata: { reservationId: reservation?.id ?? "" },
     };
     sessionParams.shipping_address_collection = { allowed_countries: ["MX"] };
-    sessionParams.shipping_options = [
-      {
-        shipping_rate_data: {
-          display_name: "Envío",
-          fixed_amount: { amount: shippingRateAmount, currency: "mxn" },
-          type: "fixed_amount",
-        },
-      },
-    ];
+    sessionParams.shipping_options = [shippingOption(shippingAmount)];
   }
 
   const idempotencyKey = reservation

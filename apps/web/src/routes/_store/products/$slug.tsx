@@ -1,6 +1,7 @@
 import {
   Link,
   createFileRoute,
+  getRouteApi,
   notFound,
   useHydrated,
 } from "@tanstack/react-router";
@@ -23,6 +24,7 @@ import { getStoreProduct, listStoreProducts } from "@/functions/storefront";
 import type { StoreProduct } from "@/functions/storefront";
 import { addToCart, notifyAddedToCart } from "@/lib/cart";
 import { formatMoney } from "@/lib/format";
+import { shippingTermsText } from "@/lib/shipping-copy";
 
 function ProductNotFound() {
   return (
@@ -336,6 +338,7 @@ function Details({
 
 function ProductPage() {
   const { product, related } = Route.useLoaderData();
+  const { shippingOffer } = storeRoute.useLoaderData();
   const sellsDigital = product.variants.some(({ kind }) => kind === "digital");
 
   const sellsPhysical = product.variants.some(
@@ -401,10 +404,7 @@ function ProductPage() {
             <Details open title="Envíos y descargas">
               <div className="space-y-2">
                 {sellsPhysical ? (
-                  <p>
-                    Enviamos a todo México con una sola tarifa fija por pedido,
-                    sin importar cuántos productos lleves.
-                  </p>
+                  <p>{shippingTermsText(shippingOffer)}</p>
                 ) : null}
                 {sellsDigital ? (
                   <p>
@@ -468,3 +468,5 @@ export const Route = createFileRoute("/_store/products/$slug")({
 const container = "mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8";
 
 const lowStockLimit = 5;
+
+const storeRoute = getRouteApi("/_store");
