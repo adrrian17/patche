@@ -45,26 +45,6 @@ export function shippingFooterDetail(offer: ShippingOffer | null): string {
   }
 }
 
-export function shippingTermsText(offer: ShippingOffer | null): string {
-  switch (offer?.kind) {
-    case "free": {
-      return "Enviamos gratis a todo México, sin importar cuántos productos lleves.";
-    }
-
-    case "freeFrom": {
-      return `Enviamos gratis a todo México en pedidos desde ${formatMoney(offer.minimumAmount)}. Debajo de ese monto se cobra una sola tarifa fija por pedido.`;
-    }
-
-    case "flat": {
-      return "Enviamos a todo México con una sola tarifa fija por pedido, sin importar cuántos productos lleves.";
-    }
-
-    default: {
-      return "Enviamos a todo México.";
-    }
-  }
-}
-
 export function cartShippingNote(offer: ShippingOffer | null): string {
   const digital = "Los productos digitales no pagan envío.";
 

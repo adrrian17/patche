@@ -1,7 +1,6 @@
 import {
   Link,
   createFileRoute,
-  getRouteApi,
   notFound,
   useHydrated,
 } from "@tanstack/react-router";
@@ -24,7 +23,6 @@ import { getStoreProduct, listStoreProducts } from "@/functions/storefront";
 import type { StoreProduct } from "@/functions/storefront";
 import { addToCart, notifyAddedToCart } from "@/lib/cart";
 import { formatMoney } from "@/lib/format";
-import { shippingTermsText } from "@/lib/shipping-copy";
 
 function ProductNotFound() {
   return (
@@ -338,12 +336,6 @@ function Details({
 
 function ProductPage() {
   const { product, related } = Route.useLoaderData();
-  const { shippingOffer } = storeRoute.useLoaderData();
-  const sellsDigital = product.variants.some(({ kind }) => kind === "digital");
-
-  const sellsPhysical = product.variants.some(
-    ({ kind }) => kind === "physical"
-  );
 
   return (
     <div className={`${container} pt-5 pb-28 md:pt-8 lg:pb-24`}>
@@ -395,26 +387,13 @@ function ProductPage() {
           </h1>
           {/* Remount when the slug changes so selection and quantity reset. */}
           <PurchasePanel key={product.slug} product={product} />
-          <div className="mt-8 border-t border-slate-200">
-            {product.description ? (
+          {product.description ? (
+            <div className="mt-8 border-t border-slate-200">
               <Details open title="Descripción">
                 <p className="whitespace-pre-line">{product.description}</p>
               </Details>
-            ) : null}
-            <Details open title="Envíos y descargas">
-              <div className="space-y-2">
-                {sellsPhysical ? (
-                  <p>{shippingTermsText(shippingOffer)}</p>
-                ) : null}
-                {sellsDigital ? (
-                  <p>
-                    Los productos digitales no pagan envío. En cuanto se
-                    confirma el pago, los descargas desde Mis pedidos.
-                  </p>
-                ) : null}
-              </div>
-            </Details>
-          </div>
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -468,5 +447,3 @@ export const Route = createFileRoute("/_store/products/$slug")({
 const container = "mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8";
 
 const lowStockLimit = 5;
-
-const storeRoute = getRouteApi("/_store");
