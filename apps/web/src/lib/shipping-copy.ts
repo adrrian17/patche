@@ -74,7 +74,7 @@ export function cartShippingNote(offer: ShippingOffer | null): string {
     }
 
     case "freeFrom": {
-      return `Envío gratis en pedidos desde ${formatMoney(offer.minimumAmount)}; debajo de ese monto, tarifa fija. ${digital}`;
+      return `Envío gratis en pedidos desde ${formatMoney(offer.minimumAmount)}. ${digital}`;
     }
 
     case "flat": {
