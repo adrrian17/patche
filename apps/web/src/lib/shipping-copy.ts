@@ -1,6 +1,6 @@
 import type { ShippingOffer } from "@patche/payments/shipping";
 
-import { formatMoney } from "@/lib/format";
+import { formatMoney, formatRoundMoney } from "@/lib/format";
 
 // `null` means the offer could not be loaded, so the copy promises nothing
 // about price.
@@ -12,7 +12,7 @@ export function shippingBannerText(offer: ShippingOffer | null): string {
     }
 
     case "freeFrom": {
-      return `Envío gratis a todo México en pedidos desde ${formatMoney(offer.minimumAmount)}.`;
+      return `Envío gratis a todo México en pedidos arriba de ${formatRoundMoney(offer.minimumAmount)}.`;
     }
 
     case "flat": {
@@ -54,7 +54,7 @@ export function cartShippingNote(offer: ShippingOffer | null): string {
     }
 
     case "freeFrom": {
-      return `Envío gratis en pedidos desde ${formatMoney(offer.minimumAmount)}. ${digital}`;
+      return `Envío gratis en pedidos arriba de ${formatRoundMoney(offer.minimumAmount)}. ${digital}`;
     }
 
     case "flat": {
