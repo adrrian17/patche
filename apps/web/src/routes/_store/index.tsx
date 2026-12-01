@@ -357,7 +357,7 @@ const collections = [
     description: "Patrones para decorar páginas, sobres y cajas.",
     q: "washi",
     slot: "washi",
-    title: "Washi tapes",
+    title: "Collections",
   },
   {
     cta: "Ver plumas",
