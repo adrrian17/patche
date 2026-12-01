@@ -428,7 +428,7 @@ function CartPage() {
                     aria-hidden
                     className="text-brand-ink mt-0.5 size-4 shrink-0"
                   />
-                  Pagas en la página segura de Stripe.
+                  Pagos seguros a través de Stripe.
                 </li>
               </ul>
             </aside>
