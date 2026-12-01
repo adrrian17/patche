@@ -12,7 +12,7 @@ export function shippingBannerText(offer: ShippingOffer | null): string {
     }
 
     case "freeFrom": {
-      return `Envío gratis a todo México en pedidos arriba de ${formatRoundMoney(offer.minimumAmount)}.`;
+      return `Envío gratis a todo México en pedidos a partir de ${formatRoundMoney(offer.minimumAmount)}.`;
     }
 
     case "flat": {
@@ -54,7 +54,7 @@ export function cartShippingNote(offer: ShippingOffer | null): string {
     }
 
     case "freeFrom": {
-      return `Envío gratis en pedidos arriba de ${formatRoundMoney(offer.minimumAmount)}. ${digital}`;
+      return `Envío gratis en pedidos a partir de ${formatRoundMoney(offer.minimumAmount)}. ${digital}`;
     }
 
     case "flat": {
