@@ -353,7 +353,7 @@ const container = "mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8";
 
 const collections = [
   {
-    cta: "Ver washi tapes",
+    cta: "Ver Collections",
     description: "Patrones para decorar páginas, sobres y cajas.",
     q: "washi",
     slot: "washi",
