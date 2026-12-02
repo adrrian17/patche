@@ -19,7 +19,7 @@ function StoreLayout() {
       <main className="flex-1">
         <Outlet />
       </main>
-      <SiteFooter shippingOffer={shippingOffer} />
+      <SiteFooter />
     </div>
   );
 }

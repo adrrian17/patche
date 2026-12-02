@@ -20,7 +20,7 @@ function DashboardLayout() {
           <Outlet />
         </div>
       </main>
-      <SiteFooter shippingOffer={shippingOffer} />
+      <SiteFooter />
     </div>
   );
 }

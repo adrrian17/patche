@@ -1,6 +1,6 @@
 import type { ShippingOffer } from "@patche/payments/shipping";
 
-import { formatMoney, formatRoundMoney } from "@/lib/format";
+import { formatRoundMoney } from "@/lib/format";
 
 // `null` means the offer could not be loaded, so the copy promises nothing
 // about price.
@@ -21,26 +21,6 @@ export function shippingBannerText(offer: ShippingOffer | null): string {
 
     default: {
       return "Envío a todo México.";
-    }
-  }
-}
-
-export function shippingFooterDetail(offer: ShippingOffer | null): string {
-  switch (offer?.kind) {
-    case "free": {
-      return "Gratis en todo el país";
-    }
-
-    case "freeFrom": {
-      return `Gratis desde ${formatMoney(offer.minimumAmount)}`;
-    }
-
-    case "flat": {
-      return "Tarifa fija en todo el país";
-    }
-
-    default: {
-      return "A todo el país";
     }
   }
 }
