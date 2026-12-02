@@ -321,7 +321,7 @@ export const Route = createFileRoute("/admin/settings")({
 
 const homeImageFields: { label: string; slot: HomeImageSlot }[] = [
   { label: "Imagen principal", slot: "hero" },
-  { label: "Washi tapes", slot: "washi" },
+  { label: "Collections", slot: "washi" },
   { label: "Escritura fina", slot: "pens" },
 ];
 
