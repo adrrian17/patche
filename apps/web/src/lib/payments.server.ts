@@ -8,7 +8,6 @@ import {
   orderItem,
   stripeEvent,
 } from "@patche/db/schema/orders";
-import { storeSetting } from "@patche/db/schema/settings";
 import { env } from "@patche/env/server";
 import { createStripeClient, startCheckout } from "@patche/payments";
 import type {
@@ -29,6 +28,7 @@ import {
   releaseInventoryReservationBySession,
   reserveInventory,
 } from "@/lib/inventory-reservations.server";
+import { readShippingPolicy } from "@/lib/shipping-policy.server";
 import { getMediaPublicBaseUrl } from "@/lib/storage.server";
 
 const checkoutMetadataSchema = z.array(
@@ -595,21 +595,7 @@ export async function startCustomerCheckout(
       async expireSession(sessionId) {
         await stripe.checkout.sessions.expire(sessionId);
       },
-      async getShippingRateAmount() {
-        const setting = await db
-          .select({ value: storeSetting.value })
-          .from(storeSetting)
-          .where(eq(storeSetting.key, "shipping_rate_amount"))
-          .get();
-
-        const amount = Number(setting?.value ?? 0);
-
-        if (!(Number.isInteger(amount) && amount >= 0)) {
-          throw new Error("Shipping Rate inválido");
-        }
-
-        return amount;
-      },
+      getShippingPolicy: () => readShippingPolicy(db),
       async getVariants(variantIds) {
         if (variantIds.length === 0) {
           return [];

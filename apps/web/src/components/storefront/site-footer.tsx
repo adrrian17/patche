@@ -1,7 +1,9 @@
 import { env } from "@patche/env/web";
+import type { ShippingOffer } from "@patche/payments/shipping";
 import { Link } from "@tanstack/react-router";
 
 import { handleNewsletterSubmit } from "@/lib/newsletter";
+import { shippingFooterDetail } from "@/lib/shipping-copy";
 
 const shopLinks = [
   { label: "Planners digitales", search: { kind: "digital" } },
@@ -10,18 +12,27 @@ const shopLinks = [
   { label: "Todo el catálogo", search: {} },
 ] as const;
 
-const helpTopics = [
-  { detail: "Tarifa fija en todo el país", title: "Envíos a todo México" },
-  { detail: "Al pagar, desde tu cuenta", title: "Descargas digitales" },
-  { detail: "Procesado por Stripe", title: "Pago seguro" },
-];
+function helpTopics(shippingOffer: ShippingOffer | null) {
+  return [
+    {
+      detail: shippingFooterDetail(shippingOffer),
+      title: "Envíos a todo México",
+    },
+    { detail: "Al pagar, desde tu cuenta", title: "Descargas digitales" },
+    { detail: "Procesado por Stripe", title: "Pago seguro" },
+  ];
+}
 
 // A function, not a module constant: the Worker isolate outlives the year boundary.
 function currentYear() {
   return new Date().getFullYear();
 }
 
-export function SiteFooter() {
+export function SiteFooter({
+  shippingOffer,
+}: {
+  shippingOffer: ShippingOffer | null;
+}) {
   return (
     <footer className="border-t border-slate-200 bg-white">
       <div className="mx-auto w-full max-w-7xl px-4 pt-14 pb-8 sm:px-6 lg:px-8">
@@ -64,7 +75,7 @@ export function SiteFooter() {
           <div>
             <h2 className="mb-4 font-semibold text-slate-900">Tu compra</h2>
             <ul className="space-y-3">
-              {helpTopics.map((topic) => (
+              {helpTopics(shippingOffer).map((topic) => (
                 <li key={topic.title}>
                   <p className="text-slate-800">{topic.title}</p>
                   <p className="text-sm text-slate-500">{topic.detail}</p>

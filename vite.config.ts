@@ -30,6 +30,8 @@ const CLIENT_BOUNDARY_PATTERNS = [
       "@patche/env/server",
       "@patche/payments",
       "@patche/payments/**",
+      // The cart prices shipping with the same pure function as checkout.
+      "!@patche/payments/shipping",
       "@patche/storage",
       "@patche/storage/**",
       "**/*.server",

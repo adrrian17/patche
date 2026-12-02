@@ -3,6 +3,14 @@ const moneyFormatter = new Intl.NumberFormat("es-MX", {
   style: "currency",
 });
 
+// Drops ".00" from whole amounts but keeps real cents, so $999.50 never reads
+// as $1,000.
+const roundMoneyFormatter = new Intl.NumberFormat("es-MX", {
+  currency: "MXN",
+  style: "currency",
+  trailingZeroDisplay: "stripIfInteger",
+});
+
 const dateFormatter = new Intl.DateTimeFormat("es-MX", {
   dateStyle: "medium",
   timeStyle: "short",
@@ -16,6 +24,10 @@ export function formatDay(value: Date | string): string {
 
 export function formatMoney(amount: number): string {
   return moneyFormatter.format(amount / 100);
+}
+
+export function formatRoundMoney(amount: number): string {
+  return roundMoneyFormatter.format(amount / 100);
 }
 
 export function formatDate(value: Date | string): string {

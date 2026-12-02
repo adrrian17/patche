@@ -336,11 +336,6 @@ function Details({
 
 function ProductPage() {
   const { product, related } = Route.useLoaderData();
-  const sellsDigital = product.variants.some(({ kind }) => kind === "digital");
-
-  const sellsPhysical = product.variants.some(
-    ({ kind }) => kind === "physical"
-  );
 
   return (
     <div className={`${container} pt-5 pb-28 md:pt-8 lg:pb-24`}>
@@ -392,29 +387,13 @@ function ProductPage() {
           </h1>
           {/* Remount when the slug changes so selection and quantity reset. */}
           <PurchasePanel key={product.slug} product={product} />
-          <div className="mt-8 border-t border-slate-200">
-            {product.description ? (
+          {product.description ? (
+            <div className="mt-8 border-t border-slate-200">
               <Details open title="Descripción">
                 <p className="whitespace-pre-line">{product.description}</p>
               </Details>
-            ) : null}
-            <Details open title="Envíos y descargas">
-              <div className="space-y-2">
-                {sellsPhysical ? (
-                  <p>
-                    Enviamos a todo México con una sola tarifa fija por pedido,
-                    sin importar cuántos productos lleves.
-                  </p>
-                ) : null}
-                {sellsDigital ? (
-                  <p>
-                    Los productos digitales no pagan envío. En cuanto se
-                    confirma el pago, los descargas desde Mis pedidos.
-                  </p>
-                ) : null}
-              </div>
-            </Details>
-          </div>
+            </div>
+          ) : null}
         </div>
       </div>
 
