@@ -31,7 +31,6 @@ import { getCartDetails, listStoreProducts } from "@/functions/storefront";
 import type { CartLineDetail, StoreProductCard } from "@/functions/storefront";
 import {
   cartCount,
-  clearCart,
   reconcileCart,
   removeFromCart,
   setCartQuantity,
@@ -325,8 +324,6 @@ function CartPage() {
         },
       });
 
-      // ponytail: Stripe returns to /dashboard, so the cart empties before leaving; keep it until a confirmation page exists.
-      clearCart();
       window.location.assign(session.url);
     } catch (error) {
       toast.error(

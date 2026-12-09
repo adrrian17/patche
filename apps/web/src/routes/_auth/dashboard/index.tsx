@@ -2,6 +2,8 @@ import { Button } from "@patche/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRightIcon, ReceiptTextIcon } from "lucide-react";
+import { useEffect } from "react";
+import { z } from "zod";
 
 import { AccountHeader } from "@/components/customer/account-header";
 import {
@@ -11,6 +13,7 @@ import {
 import { ProductImage } from "@/components/storefront/product-card";
 import { listCustomerOrders } from "@/functions/customer-orders";
 import type { CustomerOrderListEntry } from "@/functions/customer-orders";
+import { clearCart } from "@/lib/cart";
 import { formatDay, formatMoney, formatOrderReference } from "@/lib/format";
 
 function itemSummary(order: CustomerOrderListEntry) {
@@ -88,6 +91,15 @@ function OrderRow({ order }: { order: CustomerOrderListEntry }) {
 
 function CustomerOrdersPage() {
   const { session } = Route.useRouteContext();
+  const { checkout } = Route.useSearch();
+  const navigate = Route.useNavigate();
+
+  useEffect(() => {
+    if (checkout === "success") {
+      clearCart();
+      void navigate({ replace: true, search: {}, to: "/dashboard" });
+    }
+  }, [checkout, navigate]);
 
   const orders = useQuery({
     queryFn: () => listCustomerOrders(),
@@ -179,6 +191,9 @@ function CustomerOrdersPage() {
 }
 
 export const Route = createFileRoute("/_auth/dashboard/")({
+  validateSearch: z.object({
+    checkout: z.literal("success").optional().catch(undefined),
+  }),
   head: () => ({ meta: [{ title: "Mis pedidos · Patche" }] }),
   component: CustomerOrdersPage,
 });
