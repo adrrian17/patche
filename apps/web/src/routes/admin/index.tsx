@@ -168,6 +168,13 @@ function AdminDashboardPage() {
   const [firstName] = session.user.name.split(" ");
   const today = orders.isSuccess ? todayFigures(orders.data) : undefined;
 
+  // Same rule as the "Por preparar" filter on Órdenes: paid and not yet shipped.
+  const toPrepare = orders.data?.filter(
+    (item) =>
+      item.paymentStatus === "succeeded" &&
+      item.fulfillmentStatus === "unfulfilled"
+  ).length;
+
   return (
     <>
       <AdminPageHeader title={`Hola, ${firstName}`} />
@@ -191,7 +198,7 @@ function AdminDashboardPage() {
           icon={PackageCheckIcon}
           label="Por preparar"
           to="/admin/orders"
-          value={dashboard.data?.pendingOrders}
+          value={toPrepare}
         />
         <Metric
           icon={TriangleAlertIcon}

@@ -120,12 +120,17 @@ function ProductBasics({
         await queryClient.invalidateQueries({
           queryKey: ["admin", "products"],
         });
-        // Saved values become the new baseline for Descartar.
-        form.reset({
-          ...value,
-          description: value.description.trim(),
-          name: value.name.trim(),
-        });
+
+        // Saved values become the new baseline for Descartar, unless the
+        // admin kept typing while the save was in flight.
+        if (!hasUnsavedChanges(form.state.values, value)) {
+          form.reset({
+            ...value,
+            description: value.description.trim(),
+            name: value.name.trim(),
+          });
+        }
+
         toast.success("Producto actualizado");
       } catch (error) {
         toast.error(

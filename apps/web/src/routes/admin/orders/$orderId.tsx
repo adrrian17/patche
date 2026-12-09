@@ -39,9 +39,11 @@ import { formatMoney, formatOrderReference } from "@/lib/format";
 
 function OrderProgress({
   fulfillmentStatus,
+  hasPhysicalItems,
   paymentStatus,
 }: {
   fulfillmentStatus: string;
+  hasPhysicalItems: boolean;
   paymentStatus: string;
 }) {
   const paid = ["succeeded", "refund_pending", "refunded"].includes(
@@ -52,13 +54,15 @@ function OrderProgress({
     return null;
   }
 
+  const shipping = {
+    done: fulfillmentStatus === "shipped" || fulfillmentStatus === "delivered",
+    label: "Envío",
+  };
+
+  // Digital-only Orders are delivered on payment, with nothing to ship.
   const steps = [
     { done: true, label: "Pago" },
-    {
-      done:
-        fulfillmentStatus === "shipped" || fulfillmentStatus === "delivered",
-      label: "Envío",
-    },
+    ...(hasPhysicalItems ? [shipping] : []),
     { done: fulfillmentStatus === "delivered", label: "Entrega" },
   ];
 
@@ -496,6 +500,7 @@ function OrderDetailPage() {
       />
       <OrderProgress
         fulfillmentStatus={data.order.fulfillmentStatus}
+        hasPhysicalItems={data.items.some((item) => item.kind === "physical")}
         paymentStatus={data.order.paymentStatus}
       />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">

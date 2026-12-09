@@ -78,7 +78,12 @@ function matchesQuery(item: OrderListItem, needle: string) {
     return true;
   }
 
-  return [item.customerName, item.customerEmail, formatOrderReference(item.id)]
+  return [
+    item.customerName,
+    item.customerEmail,
+    item.id,
+    formatOrderReference(item.id),
+  ]
     .join(" ")
     .toLowerCase()
     .includes(needle);
@@ -124,9 +129,9 @@ function OrdersTable({ orders }: { orders: OrderListItem[] }) {
               </span>
               <span className="mt-1.5 flex flex-wrap items-center gap-1.5 sm:hidden">
                 <PaymentCell status={item.paymentStatus} />
-                {item.paymentStatus === "succeeded" ? (
+                {isUnpaid(item.paymentStatus) ? null : (
                   <StatusBadge status={item.fulfillmentStatus} />
-                ) : null}
+                )}
               </span>
             </TableCell>
             <TableCell className="hidden md:table-cell">
