@@ -1,8 +1,13 @@
 import { Button } from "@patche/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRightIcon, ReceiptTextIcon } from "lucide-react";
-import { useEffect } from "react";
+import {
+  CheckCircle2Icon,
+  ChevronRightIcon,
+  ReceiptTextIcon,
+  XIcon,
+} from "lucide-react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 
 import { AccountHeader } from "@/components/customer/account-header";
@@ -89,21 +94,58 @@ function OrderRow({ order }: { order: CustomerOrderListEntry }) {
   );
 }
 
-function CustomerOrdersPage() {
-  const { session } = Route.useRouteContext();
-  const { checkout } = Route.useSearch();
+const confirmationPollIntervalMs = 3000;
+const confirmationPollWindowMs = 20_000;
+
+function CheckoutConfirmationBanner({ onDismiss }: { onDismiss: () => void }) {
   const navigate = Route.useNavigate();
 
   useEffect(() => {
-    if (checkout === "success") {
-      clearCart();
-      void navigate({ replace: true, search: {}, to: "/dashboard" });
-    }
-  }, [checkout, navigate]);
+    clearCart();
+    void navigate({ replace: true, search: {}, to: "/dashboard" });
+  }, [navigate]);
+
+  return (
+    <output className="bg-mint border-brand-ink/20 flex items-start gap-4 rounded-2xl border p-5">
+      <span className="text-brand-ink flex size-10 shrink-0 items-center justify-center rounded-full bg-white">
+        <CheckCircle2Icon aria-hidden className="size-5" />
+      </span>
+      <div className="min-w-0 flex-1 space-y-1">
+        <p className="font-semibold text-slate-900">¡Gracias por tu compra!</p>
+        <p className="text-sm text-slate-600">
+          Estamos confirmando tu pago con Stripe. Tu pedido aparecerá aquí en
+          unos momentos.
+        </p>
+      </div>
+      <button
+        aria-label="Cerrar aviso"
+        className="focus-visible:outline-brand -m-1.5 flex size-9 shrink-0 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-white/80 hover:text-slate-900 focus-visible:outline-2"
+        onClick={onDismiss}
+        type="button"
+      >
+        <XIcon aria-hidden className="size-4" />
+      </button>
+    </output>
+  );
+}
+
+function CustomerOrdersPage() {
+  const { session } = Route.useRouteContext();
+  const { checkout } = Route.useSearch();
+
+  const [confirmationDeadline, setConfirmationDeadline] = useState<
+    number | null
+  >(() =>
+    checkout === "success" ? Date.now() + confirmationPollWindowMs : null
+  );
 
   const orders = useQuery({
     queryFn: () => listCustomerOrders(),
     queryKey: ["customer", "orders"],
+    refetchInterval: () =>
+      confirmationDeadline !== null && Date.now() < confirmationDeadline
+        ? confirmationPollIntervalMs
+        : false,
   });
 
   return (
@@ -121,6 +163,12 @@ function CustomerOrdersPage() {
             Revisa el estado de tus envíos y descarga tus archivos digitales.
           </p>
         </header>
+
+        {confirmationDeadline === null ? null : (
+          <CheckoutConfirmationBanner
+            onDismiss={() => setConfirmationDeadline(null)}
+          />
+        )}
 
         {orders.isPending && (
           <ul
