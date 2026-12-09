@@ -1,12 +1,5 @@
 import { Button, buttonVariants } from "@patche/ui/components/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@patche/ui/components/card";
-import {
   Table,
   TableBody,
   TableCell,
@@ -16,18 +9,24 @@ import {
 } from "@patche/ui/components/table";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { cn } from "cn";
 import {
-  ArrowLeftIcon,
-  CreditCardIcon,
-  ExternalLinkIcon,
+  CheckIcon,
+  CopyIcon,
+  DownloadIcon,
   PackageIcon,
+  ExternalLinkIcon,
+  MailIcon,
   PackageCheckIcon,
   RotateCcwIcon,
   TruckIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { AdminPageHeader } from "@/components/admin/page-header";
+import { AdminPanel } from "@/components/admin/panel";
+import { AdminError, AdminLoading } from "@/components/admin/query-state";
 import { StatusBadge } from "@/components/admin/status-badge";
 import {
   getAdminOrder,
@@ -36,7 +35,113 @@ import {
 import { createDownloadUrl } from "@/functions/create-download-url";
 import { refundOrder } from "@/functions/refund-order";
 import { errorMessage } from "@/lib/errors";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, formatOrderReference } from "@/lib/format";
+
+function OrderProgress({
+  fulfillmentStatus,
+  paymentStatus,
+}: {
+  fulfillmentStatus: string;
+  paymentStatus: string;
+}) {
+  const paid = ["succeeded", "refund_pending", "refunded"].includes(
+    paymentStatus
+  );
+
+  if (!paid) {
+    return null;
+  }
+
+  const steps = [
+    { done: true, label: "Pago" },
+    {
+      done:
+        fulfillmentStatus === "shipped" || fulfillmentStatus === "delivered",
+      label: "Envío",
+    },
+    { done: fulfillmentStatus === "delivered", label: "Entrega" },
+  ];
+
+  const nextIndex = steps.findIndex((step) => !step.done);
+
+  return (
+    <ol
+      aria-label="Avance de la orden"
+      className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 sm:px-6"
+    >
+      {steps.map((step, index) => (
+        <li
+          className="flex min-w-0 items-center gap-2 sm:flex-1 sm:gap-3 sm:last:flex-none"
+          key={step.label}
+        >
+          <span
+            className={cn(
+              "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+              step.done && "bg-brand-ink text-white",
+              !step.done &&
+                index === nextIndex &&
+                "border-brand text-brand-ink border-2 bg-white",
+              !step.done &&
+                index !== nextIndex &&
+                "border border-slate-300 bg-white text-slate-500"
+            )}
+          >
+            {step.done ? (
+              <CheckIcon aria-hidden="true" className="size-4" />
+            ) : (
+              index + 1
+            )}
+          </span>
+          <span
+            className={cn(
+              "text-sm whitespace-nowrap",
+              step.done || index === nextIndex
+                ? "font-semibold text-slate-900"
+                : "text-slate-600"
+            )}
+          >
+            {step.label}
+            <span className="sr-only">
+              {step.done ? " (hecho)" : " (pendiente)"}
+            </span>
+          </span>
+          {index < steps.length - 1 ? (
+            <span
+              aria-hidden="true"
+              className={cn(
+                "hidden h-0.5 min-w-6 flex-1 rounded-full sm:block",
+                steps[index + 1].done ? "bg-brand" : "bg-slate-200"
+              )}
+            />
+          ) : null}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function CopyButton({ label, value }: { label: string; value: string }) {
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success("Copiado");
+    } catch {
+      toast.error("No se pudo copiar");
+    }
+  }
+
+  return (
+    <Button
+      aria-label={label}
+      className="-mt-1 shrink-0 text-slate-500 hover:text-slate-900"
+      onClick={copy}
+      size="icon-sm"
+      variant="ghost"
+    >
+      <CopyIcon />
+    </Button>
+  );
+}
 
 async function downloadGrant(grantId: string): Promise<void> {
   try {
@@ -52,6 +157,239 @@ async function downloadGrant(grantId: string): Promise<void> {
   }
 }
 
+function OrderItemsPanel({ data }: { data: AdminOrder }) {
+  const itemCount = data.items.reduce((sum, item) => sum + item.quantity, 0);
+
+  return (
+    <AdminPanel
+      description={itemCount === 1 ? "1 artículo" : `${itemCount} artículos`}
+      flush
+      title="Artículos"
+      titleId="order-items-title"
+    >
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead>Artículo</TableHead>
+            <TableHead className="hidden text-right sm:table-cell">
+              Cantidad
+            </TableHead>
+            <TableHead className="hidden text-right sm:table-cell">
+              Precio
+            </TableHead>
+            <TableHead className="text-right">Importe</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {data.items.map((item) => {
+            const grant = data.grants.find(
+              (candidate) => candidate.orderItemId === item.id
+            );
+
+            return (
+              <TableRow className="hover:bg-transparent" key={item.id}>
+                <TableCell className="whitespace-normal">
+                  <div className="flex gap-3">
+                    {item.image ? (
+                      <img
+                        alt=""
+                        className="size-12 shrink-0 rounded-xl bg-slate-100 object-cover"
+                        src={item.image.url}
+                      />
+                    ) : (
+                      <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+                        <PackageIcon aria-hidden="true" className="size-5" />
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      {item.productId ? (
+                        <Link
+                          className="hover:text-brand-ink focus-visible:outline-brand rounded-sm font-semibold text-slate-900 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                          params={{ productId: item.productId }}
+                          to="/admin/products/$productId"
+                        >
+                          {item.productName}
+                        </Link>
+                      ) : (
+                        <span className="font-semibold text-slate-900">
+                          {item.productName}
+                        </span>
+                      )}
+                      <span className="block text-sm text-slate-600">
+                        {item.variantName} ·{" "}
+                        {item.kind === "digital" ? "Digital" : "Físico"}
+                      </span>
+                      <span className="block text-sm text-slate-600 tabular-nums sm:hidden">
+                        {item.quantity} × {formatMoney(item.unitAmount)}
+                      </span>
+                      {grant && !grant.revokedAt && (
+                        <Button
+                          className="text-brand-ink mt-1.5 h-8! px-0! hover:bg-transparent hover:underline"
+                          onClick={() => downloadGrant(grant.id)}
+                          size="sm"
+                          variant="ghost"
+                        >
+                          <DownloadIcon data-icon="inline-start" />
+                          Descargar
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell className="hidden text-right tabular-nums sm:table-cell">
+                  {item.quantity}
+                </TableCell>
+                <TableCell className="hidden text-right tabular-nums sm:table-cell">
+                  {formatMoney(item.unitAmount)}
+                </TableCell>
+                <TableCell className="text-right align-top font-semibold text-slate-900 tabular-nums sm:align-middle">
+                  {formatMoney(item.unitAmount * item.quantity)}
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+      <dl className="mx-5 mt-1 mb-4 flex flex-col gap-2 rounded-xl bg-slate-50 px-4 py-4 text-sm sm:mx-6">
+        <div className="flex justify-between gap-4">
+          <dt className="text-slate-600">Subtotal</dt>
+          <dd className="tabular-nums">
+            {formatMoney(data.order.subtotalAmount)}
+          </dd>
+        </div>
+        <div className="flex justify-between gap-4">
+          <dt className="text-slate-600">Envío</dt>
+          <dd className="tabular-nums">
+            {data.order.shippingAmount
+              ? formatMoney(data.order.shippingAmount)
+              : "Gratis"}
+          </dd>
+        </div>
+        <div className="mt-1 flex justify-between gap-4 border-t border-slate-200 pt-3 text-base font-semibold text-slate-900">
+          <dt>Total</dt>
+          <dd className="tabular-nums">
+            {formatMoney(data.order.totalAmount)}
+          </dd>
+        </div>
+      </dl>
+    </AdminPanel>
+  );
+}
+
+function OrderSidebar({
+  data,
+  onRefund,
+}: {
+  data: AdminOrder;
+  onRefund: () => Promise<void>;
+}) {
+  const address = data.order.shippingAddress;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <AdminPanel title="Cliente" titleId="order-customer-title">
+        <p className="font-semibold text-slate-900">{data.customerName}</p>
+        <a
+          className="hover:text-brand-ink focus-visible:outline-brand mt-1 inline-flex max-w-full items-center gap-1.5 rounded-sm text-sm break-all text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2"
+          href={`mailto:${data.customerEmail}`}
+        >
+          <MailIcon aria-hidden="true" className="size-4 shrink-0" />
+          {data.customerEmail}
+        </a>
+      </AdminPanel>
+      <AdminPanel title="Envío" titleId="order-shipping-title">
+        {address ? (
+          <address className="text-sm leading-6 text-slate-600 not-italic">
+            <span className="font-semibold text-slate-900">
+              {data.order.shippingName ?? data.customerName}
+            </span>
+            <br />
+            {address.line1}
+            <br />
+            {address.line2 && (
+              <>
+                {address.line2}
+                <br />
+              </>
+            )}
+            {address.postalCode} {address.city}, {address.state}
+            <br />
+            {address.country}
+          </address>
+        ) : (
+          <p className="text-sm text-slate-600">
+            Solo artículos digitales, sin envío.
+          </p>
+        )}
+      </AdminPanel>
+      <AdminPanel title="Pago en Stripe" titleId="order-stripe-title">
+        <dl className="flex flex-col gap-3 text-sm">
+          <div className="flex flex-col gap-0.5">
+            <dt className="text-slate-600">Sesión de checkout</dt>
+            <dd className="flex items-start gap-2">
+              <span className="min-w-0 truncate text-slate-900">
+                {data.order.stripeCheckoutSessionId}
+              </span>
+              <CopyButton
+                label="Copiar sesión de checkout"
+                value={data.order.stripeCheckoutSessionId}
+              />
+            </dd>
+          </div>
+          {data.order.stripePaymentIntentId && (
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-slate-600">Pago</dt>
+              <dd className="flex items-start gap-2">
+                <span className="min-w-0 truncate text-slate-900">
+                  {data.order.stripePaymentIntentId}
+                </span>
+                <CopyButton
+                  label="Copiar pago"
+                  value={data.order.stripePaymentIntentId}
+                />
+              </dd>
+            </div>
+          )}
+        </dl>
+        {data.order.stripePaymentIntentId && (
+          <a
+            className={buttonVariants({
+              className: "mt-4 w-full",
+              variant: "outline",
+            })}
+            data-size="default"
+            data-variant="outline"
+            href={`https://dashboard.stripe.com/test/payment_intents/${data.order.stripePaymentIntentId}`}
+            rel="noopener"
+            target="_blank"
+          >
+            <ExternalLinkIcon data-icon="inline-start" />
+            Ver en Stripe
+          </a>
+        )}
+        {data.order.paymentStatus === "succeeded" && (
+          <ConfirmDialog
+            confirmLabel="Reembolsar"
+            description={`Stripe devolverá ${formatMoney(data.order.totalAmount)} a ${data.customerName}. No se puede deshacer.`}
+            onConfirm={onRefund}
+            pendingLabel="Solicitando…"
+            title="¿Reembolsar la orden completa?"
+            trigger={
+              <Button
+                className="mt-2 w-full text-red-700 hover:bg-red-50 hover:text-red-700"
+                variant="ghost"
+              />
+            }
+          >
+            <RotateCcwIcon data-icon="inline-start" />
+            Reembolso total
+          </ConfirmDialog>
+        )}
+      </AdminPanel>
+    </div>
+  );
+}
+
 function OrderDetailPage() {
   const { orderId } = Route.useParams();
   const queryClient = useQueryClient();
@@ -64,21 +402,37 @@ function OrderDetailPage() {
   const { data } = orderQuery;
 
   if (orderQuery.isPending) {
-    return <p className="text-muted-foreground text-sm">Cargando orden…</p>;
+    return (
+      <>
+        <AdminPageHeader back={backToOrders} title="Orden" />
+        <AdminPanel flush>
+          <AdminLoading label="Cargando orden" rows={3} />
+        </AdminPanel>
+      </>
+    );
   }
 
   if (orderQuery.isError || !data) {
     return (
-      <p className="text-destructive text-sm">
-        No se pudo encontrar o cargar la orden.
-      </p>
+      <>
+        <AdminPageHeader back={backToOrders} title="Orden no disponible" />
+        <AdminPanel>
+          <AdminError
+            message="No se pudo encontrar o cargar la orden."
+            onRetry={() => orderQuery.refetch()}
+          />
+        </AdminPanel>
+      </>
     );
   }
 
   async function setFulfillment(status: "delivered" | "shipped") {
     try {
       await updateOrderFulfillment({ data: { id: orderId, status } });
-      await queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin", "orders"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin", "dashboard"] }),
+      ]);
       toast.success(
         status === "shipped"
           ? "Orden marcada como enviada"
@@ -97,9 +451,10 @@ function OrderDetailPage() {
   async function refund() {
     try {
       await refundOrder({ data: { orderId } });
-      await queryClient.invalidateQueries({
-        queryKey: ["admin", "orders", orderId],
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin", "orders"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin", "dashboard"] }),
+      ]);
       toast.success("Reembolso solicitado a Stripe");
     } catch (error) {
       toast.error(
@@ -111,179 +466,49 @@ function OrderDetailPage() {
     }
   }
 
-  const address = data.order.shippingAddress;
-
   return (
     <>
       <AdminPageHeader
         actions={
-          <Link
-            className={buttonVariants({ variant: "outline" })}
-            to="/admin/orders"
-          >
-            <ArrowLeftIcon data-icon="inline-start" />
-            Órdenes
-          </Link>
+          <>
+            {data.order.fulfillmentStatus === "unfulfilled" && (
+              <Button onClick={() => setFulfillment("shipped")}>
+                <TruckIcon data-icon="inline-start" />
+                Marcar enviada
+              </Button>
+            )}
+            {data.order.fulfillmentStatus === "shipped" && (
+              <Button onClick={() => setFulfillment("delivered")}>
+                <PackageCheckIcon data-icon="inline-start" />
+                Marcar entregada
+              </Button>
+            )}
+          </>
         }
-        eyebrow={`Orden ${data.order.id}`}
-        title={formatMoney(data.order.totalAmount)}
+        back={backToOrders}
+        meta={
+          <span className="flex gap-1.5">
+            <StatusBadge status={data.order.paymentStatus} />
+            <StatusBadge status={data.order.fulfillmentStatus} />
+          </span>
+        }
+        title={`Orden ${formatOrderReference(data.order.id)}`}
       />
-      <section
-        aria-label="Estado"
-        className="flex flex-wrap items-center gap-2"
-      >
-        <StatusBadge status={data.order.paymentStatus} />
-        <StatusBadge status={data.order.fulfillmentStatus} />
-        {data.order.fulfillmentStatus === "unfulfilled" && (
-          <Button onClick={() => setFulfillment("shipped")} size="sm">
-            <TruckIcon data-icon="inline-start" />
-            Marcar enviada
-          </Button>
-        )}
-        {data.order.fulfillmentStatus !== "delivered" && (
-          <Button
-            onClick={() => setFulfillment("delivered")}
-            size="sm"
-            variant="outline"
-          >
-            <PackageCheckIcon data-icon="inline-start" />
-            Marcar entregada
-          </Button>
-        )}
-        {data.order.paymentStatus === "succeeded" && (
-          <Button onClick={refund} size="sm" variant="destructive">
-            <RotateCcwIcon data-icon="inline-start" />
-            Reembolso total
-          </Button>
-        )}
-      </section>
+      <OrderProgress
+        fulfillmentStatus={data.order.fulfillmentStatus}
+        paymentStatus={data.order.paymentStatus}
+      />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-        <Card className="rounded-xl shadow-sm">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base font-semibold">
-              <PackageIcon aria-hidden="true" className="text-primary size-4" />
-              Artículos
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Artículo</TableHead>
-                  <TableHead>Tipo</TableHead>
-                  <TableHead className="text-right">Cantidad</TableHead>
-                  <TableHead className="text-right">Precio</TableHead>
-                  <TableHead>
-                    <span className="sr-only">Descarga</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((item) => {
-                  const grant = data.grants.find(
-                    (candidate) => candidate.orderItemId === item.id
-                  );
-
-                  return (
-                    <TableRow key={item.id}>
-                      <TableCell>
-                        <span className="font-medium">{item.productName}</span>
-                        <span className="text-muted-foreground block text-xs">
-                          {item.variantName}
-                        </span>
-                      </TableCell>
-                      <TableCell>{item.kind}</TableCell>
-                      <TableCell className="text-right">
-                        {item.quantity}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {formatMoney(item.unitAmount)}
-                      </TableCell>
-                      <TableCell>
-                        {grant && !grant.revokedAt && (
-                          <Button
-                            onClick={() => downloadGrant(grant.id)}
-                            size="sm"
-                            variant="outline"
-                          >
-                            Descargar
-                          </Button>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-        <div className="flex flex-col gap-6">
-          <Card className="rounded-xl shadow-sm">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                <TruckIcon aria-hidden="true" className="text-primary size-4" />
-                Cliente y envío
-              </CardTitle>
-              <CardDescription>{data.customerEmail}</CardDescription>
-            </CardHeader>
-            <CardContent className="text-sm leading-6">
-              <p className="font-medium">
-                {data.order.shippingName ?? data.customerName}
-              </p>
-              {address ? (
-                <address className="text-muted-foreground not-italic">
-                  {address.line1}
-                  <br />
-                  {address.line2 && (
-                    <>
-                      {address.line2}
-                      <br />
-                    </>
-                  )}
-                  {address.postalCode} {address.city}, {address.state}
-                  <br />
-                  {address.country}
-                </address>
-              ) : (
-                <p className="text-muted-foreground">Sin dirección de envío</p>
-              )}
-            </CardContent>
-          </Card>
-          <Card className="rounded-xl shadow-sm">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                <CreditCardIcon
-                  aria-hidden="true"
-                  className="text-primary size-4"
-                />
-                Stripe
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-2 font-mono text-xs">
-              <p className="break-all">{data.order.stripeCheckoutSessionId}</p>
-              {data.order.stripePaymentIntentId && (
-                <>
-                  <p className="text-muted-foreground break-all">
-                    {data.order.stripePaymentIntentId}
-                  </p>
-                  <a
-                    className={buttonVariants({ variant: "outline" })}
-                    href={`https://dashboard.stripe.com/test/payment_intents/${data.order.stripePaymentIntentId}`}
-                    rel="noopener"
-                    target="_blank"
-                  >
-                    <ExternalLinkIcon data-icon="inline-start" />
-                    Ver en Stripe
-                  </a>
-                </>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+        <OrderItemsPanel data={data} />
+        <OrderSidebar data={data} onRefund={refund} />
       </div>
     </>
   );
 }
+
+const backToOrders = { label: "Órdenes", to: "/admin/orders" } as const;
+
+type AdminOrder = Awaited<ReturnType<typeof getAdminOrder>>;
 
 export const Route = createFileRoute("/admin/orders/$orderId")({
   component: OrderDetailPage,

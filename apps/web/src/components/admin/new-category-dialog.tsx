@@ -5,6 +5,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogClose,
+  DialogFooter,
 } from "@patche/ui/components/dialog";
 import {
   Field,
@@ -94,6 +96,11 @@ export function NewCategoryDialog() {
                 </Field>
               )}
             </form.Field>
+          </FieldGroup>
+          <DialogFooter className="mt-6">
+            <DialogClose render={<Button variant="outline" />}>
+              Cancelar
+            </DialogClose>
             <form.Subscribe
               selector={(state) => ({
                 canSubmit: state.canSubmit,
@@ -107,7 +114,7 @@ export function NewCategoryDialog() {
                 </Button>
               )}
             </form.Subscribe>
-          </FieldGroup>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

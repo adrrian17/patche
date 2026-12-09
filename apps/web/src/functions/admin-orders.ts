@@ -10,6 +10,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 
+import { loadVariantProducts } from "@/lib/order-item-products.server";
 import { adminMiddleware } from "@/middleware/admin";
 
 const idSchema = z.string().min(1).max(32);
@@ -75,7 +76,19 @@ export const getAdminOrder = createServerFn({ method: "GET" })
           .where(inArray(downloadGrant.orderItemId, itemIds))
       : [];
 
-    return { ...matchingOrder, grants, items };
+    const products = await loadVariantProducts(db, [
+      ...new Set(items.map((item) => item.variantId)),
+    ]);
+
+    return {
+      ...matchingOrder,
+      grants,
+      items: items.map((item) => ({
+        ...item,
+        image: products.get(item.variantId)?.image ?? null,
+        productId: products.get(item.variantId)?.productId ?? null,
+      })),
+    };
   });
 
 export const updateOrderFulfillment = createServerFn({ method: "POST" })

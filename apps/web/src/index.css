@@ -79,8 +79,151 @@ body:has(.storefront) {
   --ring: #38a396;
 }
 
-.storefront :is(h1, h2, h3, h4) {
+.admin-shell {
+  /* Darker logo teal so white button text passes AA (about 5.4:1). */
+  --primary: var(--color-brand-ink);
+  --primary-foreground: #ffffff;
+  --ring: #38a396;
+}
+
+/* The admin borrows the storefront's paper, ink and teal so both read as one store. */
+.admin-shell {
+  --background: var(--color-paper);
+  --foreground: #0f172a;
+  --muted-foreground: #475569;
+  --border: #e2e8f0;
+  --input: var(--color-field);
+  --accent: var(--color-mint);
+  --accent-foreground: var(--color-brand-ink);
+  /* Inset frame around the content card. */
+  --sidebar: var(--color-mint);
+  --sidebar-foreground: #334155;
+  --sidebar-primary: var(--color-brand);
+  --sidebar-primary-foreground: #0f172a;
+  --sidebar-accent: var(--color-mint);
+  --sidebar-accent-foreground: var(--color-brand-ink);
+  --sidebar-border: #e2e8f0;
+  --sidebar-ring: #38a396;
+  --font-sans: var(--font-body);
+  font-family: var(--font-body);
+}
+
+.storefront :is(h1, h2, h3, h4),
+.admin-shell
+  :is(h1, h2, h3, h4, [data-slot="card-title"], [data-slot="dialog-title"]) {
   font-family: var(--font-display);
+}
+
+/* Admin form controls match the storefront's: white field, visible outline, roomier height. */
+@layer utilities {
+  .admin-shell
+    :is(
+      [data-slot="input"],
+      [data-slot="textarea"],
+      [data-slot="select-trigger"],
+      [data-slot="input-group"]
+    ) {
+    border-color: var(--color-field);
+    background-color: #ffffff;
+    border-radius: 0.75rem;
+  }
+
+  .admin-shell :is([data-slot="input"], [data-slot="select-trigger"]) {
+    min-height: 2.5rem;
+  }
+
+  /* Admin buttons are storefront pills: rounder, bolder, a touch taller. */
+  .admin-shell .group\/button {
+    border-radius: 9999px;
+    font-weight: 600;
+  }
+
+  .admin-shell .group\/button[data-size="default"] {
+    height: 2.5rem;
+    padding-inline: 1rem;
+  }
+
+  .admin-shell .group\/button[data-size="sm"] {
+    height: 2.25rem;
+    padding-inline: 0.875rem;
+  }
+
+  .admin-shell .group\/button[data-variant="default"]:hover {
+    background-color: #00665b;
+  }
+
+  .admin-shell .group\/button[data-variant="outline"] {
+    border-color: #cbd5e1;
+    background-color: #ffffff;
+  }
+
+  .admin-shell .group\/button[data-variant="outline"]:hover {
+    border-color: #0f172a;
+    background-color: #ffffff;
+  }
+
+  .admin-shell [data-slot="dialog-title"] {
+    color: #0f172a;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .admin-shell [data-slot="dialog-overlay"] {
+    background-color: rgb(28 25 23 / 0.32);
+    backdrop-filter: none;
+  }
+
+  /* Admin tables: quiet header, roomier rows, gutters that line up with panel titles. */
+  .admin-shell [data-slot="table-head"] {
+    height: 2.5rem;
+    color: #475569;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .admin-shell [data-slot="table"] {
+    font-size: 0.9375rem;
+  }
+
+  .admin-shell [data-slot="table-cell"] {
+    padding-block: 0.625rem;
+  }
+
+  .admin-shell [data-slot="table-row"] {
+    border-color: #f1f5f9;
+  }
+
+  .admin-shell [data-slot="table-header"] [data-slot="table-row"] {
+    border-color: #e2e8f0;
+  }
+
+  .admin-shell
+    :is([data-slot="table-head"], [data-slot="table-cell"]):first-child {
+    padding-left: 1.25rem;
+  }
+
+  .admin-shell
+    :is([data-slot="table-head"], [data-slot="table-cell"]):last-child {
+    padding-right: 1.25rem;
+  }
+
+  @media (min-width: 40rem) {
+    .admin-shell
+      :is([data-slot="table-head"], [data-slot="table-cell"]):first-child {
+      padding-left: 1.5rem;
+    }
+
+    .admin-shell
+      :is([data-slot="table-head"], [data-slot="table-cell"]):last-child {
+      padding-right: 1.5rem;
+    }
+  }
+
+  .admin-shell [data-slot="input-group"] [data-slot="input-group-control"] {
+    border-color: transparent;
+    min-height: auto;
+  }
 }
 
 /* Dot-grid page, like a bullet journal sheet; used on tinted panels only. */

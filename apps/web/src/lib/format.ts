@@ -18,6 +18,15 @@ const dateFormatter = new Intl.DateTimeFormat("es-MX", {
 
 const dayFormatter = new Intl.DateTimeFormat("es-MX", { dateStyle: "long" });
 
+const shortDayFormatter = new Intl.DateTimeFormat("es-MX", {
+  dateStyle: "medium",
+});
+
+/** "3 dic 2026", for dense admin tables. */
+export function formatShortDay(value: Date | string): string {
+  return shortDayFormatter.format(new Date(value));
+}
+
 export function formatDay(value: Date | string): string {
   return dayFormatter.format(new Date(value));
 }

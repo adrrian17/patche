@@ -1,19 +1,19 @@
-import { Badge } from "@patche/ui/components/badge";
-import { cn } from "cn";
+import { StatusPill } from "@/components/status-pill";
+import type { StatusTone } from "@/components/status-pill";
 
-const labels = new Map([
-  ["active", "Activo"],
-  ["archived", "Archivado"],
-  ["canceled", "Cancelado"],
-  ["delivered", "Entregado"],
-  ["draft", "Borrador"],
-  ["failed", "Fallido"],
-  ["pending", "Pendiente"],
-  ["refund_pending", "Reembolso pendiente"],
-  ["refunded", "Reembolsado"],
-  ["shipped", "Enviado"],
-  ["succeeded", "Pagado"],
-  ["unfulfilled", "Por preparar"],
+const statuses = new Map<string, { label: string; tone: StatusTone }>([
+  ["active", { label: "Activo", tone: "done" }],
+  ["archived", { label: "Archivado", tone: "neutral" }],
+  ["canceled", { label: "Cancelado", tone: "neutral" }],
+  ["delivered", { label: "Entregado", tone: "done" }],
+  ["draft", { label: "Borrador", tone: "waiting" }],
+  ["failed", { label: "Fallido", tone: "danger" }],
+  ["pending", { label: "Pendiente", tone: "waiting" }],
+  ["refund_pending", { label: "Reembolso pendiente", tone: "waiting" }],
+  ["refunded", { label: "Reembolsado", tone: "neutral" }],
+  ["shipped", { label: "Enviado", tone: "progress" }],
+  ["succeeded", { label: "Pagado", tone: "done" }],
+  ["unfulfilled", { label: "Por preparar", tone: "neutral" }],
 ]);
 
 export function StatusBadge({
@@ -23,25 +23,20 @@ export function StatusBadge({
   className?: string;
   status: string;
 }) {
-  let variant: "default" | "destructive" | "secondary" = "secondary";
-  let colorClassName = "";
+  const { label, tone } = statuses.get(status) ?? {
+    label: status,
+    tone: "neutral" as const,
+  };
 
-  if (status === "failed" || status === "canceled") {
-    variant = "destructive";
-  } else if (
-    status === "active" ||
-    status === "succeeded" ||
-    status === "delivered"
-  ) {
-    variant = "default";
-  } else if (status === "draft") {
-    colorClassName =
-      "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200";
-  }
+  return <StatusPill className={className} label={label} tone={tone} />;
+}
 
+/** Normal states read as quiet text with a dot; only exceptions get a pill. */
+export function QuietStatus({ label }: { label: string }) {
   return (
-    <Badge className={cn(colorClassName, className)} variant={variant}>
-      {labels.get(status) ?? status}
-    </Badge>
+    <span className="inline-flex items-center gap-1.5 text-sm whitespace-nowrap text-slate-600">
+      <span aria-hidden="true" className="bg-brand size-1.5 rounded-full" />
+      {label}
+    </span>
   );
 }

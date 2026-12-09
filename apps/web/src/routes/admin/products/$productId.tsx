@@ -1,13 +1,5 @@
 import { Button, buttonVariants } from "@patche/ui/components/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@patche/ui/components/card";
+import { Card } from "@patche/ui/components/card";
 import {
   Dialog,
   DialogClose,
@@ -32,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@patche/ui/components/select";
+import { Skeleton } from "@patche/ui/components/skeleton";
 import { Textarea } from "@patche/ui/components/textarea";
 import {
   Tooltip,
@@ -40,12 +33,12 @@ import {
 } from "@patche/ui/components/tooltip";
 import { useForm } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { cn } from "cn";
 import {
   ArchiveIcon,
   ArchiveRestoreIcon,
-  ArrowLeftIcon,
-  ClipboardListIcon,
+  ArrowUpRightIcon,
   FileTextIcon,
   InfoIcon,
   LayersIcon,
@@ -57,8 +50,11 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { AdminPageHeader } from "@/components/admin/page-header";
+import { AdminPanel } from "@/components/admin/panel";
 import { MediaManager } from "@/components/admin/product-media";
+import { AdminError, AdminLoading } from "@/components/admin/query-state";
 import { StatusBadge } from "@/components/admin/status-badge";
+import { StatusPill } from "@/components/status-pill";
 import { getAdminProduct } from "@/functions/admin-products";
 import {
   archiveProduct,
@@ -75,6 +71,22 @@ import { createDigitalUploadUrl } from "@/functions/create-digital-upload-url";
 import { errorMessage } from "@/lib/errors";
 import { formatFileSize, formatMoney } from "@/lib/format";
 import { productStatusLabels } from "@/lib/labels";
+
+interface BasicsValues {
+  categoryId: string;
+  description: string;
+  name: string;
+  status: "active" | "draft";
+}
+
+function hasUnsavedChanges(values: BasicsValues, saved: BasicsValues) {
+  return (
+    values.name !== saved.name ||
+    values.description !== saved.description ||
+    values.categoryId !== saved.categoryId ||
+    values.status !== saved.status
+  );
+}
 
 function ProductBasics({
   categories,
@@ -108,6 +120,12 @@ function ProductBasics({
         await queryClient.invalidateQueries({
           queryKey: ["admin", "products"],
         });
+        // Saved values become the new baseline for Descartar.
+        form.reset({
+          ...value,
+          description: value.description.trim(),
+          name: value.name.trim(),
+        });
         toast.success("Producto actualizado");
       } catch (error) {
         toast.error(
@@ -127,7 +145,7 @@ function ProductBasics({
       await archiveProduct({ data: { id: product.id } });
       await queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
       toast.success("Producto archivado");
-      await router.navigate({ to: "/admin/products" });
+      await router.navigate({ to: backToProducts.to });
     } catch (error) {
       toast.error(
         errorMessage(
@@ -139,17 +157,12 @@ function ProductBasics({
   }
 
   return (
-    <Card className="rounded-xl shadow-sm">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base font-semibold">
-          <ClipboardListIcon
-            aria-hidden="true"
-            className="text-primary size-4"
-          />
-          Datos
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
+    <>
+      <AdminPanel
+        className="lg:col-start-1"
+        title="Datos"
+        titleId="product-basics-title"
+      >
         <form
           id="product-basics"
           onSubmit={(event) => {
@@ -157,7 +170,7 @@ function ProductBasics({
             form.handleSubmit();
           }}
         >
-          <FieldGroup className="grid gap-5 md:grid-cols-2">
+          <FieldGroup className="gap-5">
             <form.Field name="name">
               {(field) => (
                 <Field>
@@ -170,26 +183,25 @@ function ProductBasics({
                 </Field>
               )}
             </form.Field>
-            <Field>
-              <FieldLabel className="flex items-center gap-1.5">
-                Slug
-                <Tooltip>
-                  <TooltipTrigger
-                    aria-label="Sobre el slug"
-                    className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 rounded-full outline-none focus-visible:ring-3"
-                  >
-                    <InfoIcon aria-hidden="true" className="size-3.5" />
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    Se genera automáticamente y se conserva al cambiar el
-                    nombre.
-                  </TooltipContent>
-                </Tooltip>
-              </FieldLabel>
-              <p className="text-muted-foreground font-mono text-sm">
-                /{product.slug}
-              </p>
-            </Field>
+            <form.Field name="description">
+              {(field) => (
+                <Field>
+                  <FieldLabel htmlFor={field.name}>Descripción</FieldLabel>
+                  <Textarea
+                    className="min-h-28"
+                    id={field.name}
+                    value={field.state.value}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                  />
+                </Field>
+              )}
+            </form.Field>
+          </FieldGroup>
+        </form>
+      </AdminPanel>
+      <aside className="flex flex-col gap-6 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-start">
+        <AdminPanel title="Publicación" titleId="product-publish-title">
+          <FieldGroup className="gap-5">
             <form.Field name="categoryId">
               {(field) => (
                 <Field>
@@ -251,32 +263,72 @@ function ProductBasics({
                 </Field>
               )}
             </form.Field>
-            <form.Field name="description">
-              {(field) => (
-                <Field className="md:col-span-2">
-                  <FieldLabel htmlFor={field.name}>Descripción</FieldLabel>
-                  <Textarea
-                    id={field.name}
-                    value={field.state.value}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                  />
-                </Field>
-              )}
-            </form.Field>
+            <Field>
+              <FieldLabel className="flex items-center gap-1.5">
+                Slug
+                <Tooltip>
+                  <TooltipTrigger
+                    aria-label="Sobre el slug"
+                    className="focus-visible:outline-brand rounded-full text-slate-500 hover:text-slate-900 focus-visible:outline-2"
+                  >
+                    <InfoIcon aria-hidden="true" className="size-3.5" />
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    Se genera automáticamente y se conserva al cambiar el
+                    nombre.
+                  </TooltipContent>
+                </Tooltip>
+              </FieldLabel>
+              <p className="text-sm break-all text-slate-600">
+                /{product.slug}
+              </p>
+            </Field>
           </FieldGroup>
-        </form>
-      </CardContent>
-      <CardFooter className="justify-between">
-        <Button onClick={archive} variant="destructive">
-          <ArchiveIcon data-icon="inline-start" />
-          Archivar
-        </Button>
-        <Button form="product-basics" type="submit">
-          <SaveIcon data-icon="inline-start" />
-          Guardar ficha
-        </Button>
-      </CardFooter>
-    </Card>
+          <div className="mt-6 border-t border-slate-100 pt-4">
+            <Button
+              className="w-full text-slate-600 hover:bg-red-50 hover:text-red-700"
+              onClick={archive}
+              variant="ghost"
+            >
+              <ArchiveIcon data-icon="inline-start" />
+              Archivar
+            </Button>
+          </div>
+        </AdminPanel>
+      </aside>
+      <form.Subscribe
+        selector={(state) =>
+          hasUnsavedChanges(state.values, {
+            categoryId: product.categoryId ?? "none",
+            description: product.description,
+            name: product.name,
+            status: initialStatus,
+          })
+        }
+      >
+        {(hasChanges) =>
+          hasChanges ? (
+            <div
+              aria-live="polite"
+              className="border-brand sticky bottom-4 z-10 order-last flex items-center justify-between gap-3 rounded-2xl border bg-white p-2.5 shadow-lg sm:pl-5 lg:col-span-2 lg:col-start-1"
+            >
+              <p className="text-sm font-semibold text-slate-900 max-sm:sr-only">
+                Cambios sin guardar
+              </p>
+              <div className="flex flex-1 justify-end gap-2 *:max-sm:flex-1">
+                <Button onClick={() => form.reset()} variant="outline">
+                  Descartar
+                </Button>
+                <Button form="product-basics" type="submit">
+                  <SaveIcon data-icon="inline-start" />
+                  Guardar ficha
+                </Button>
+              </div>
+            </div>
+          ) : null
+        }
+      </form.Subscribe>
+    </>
   );
 }
 
@@ -665,7 +717,7 @@ function EditVariantDialog({
     <Dialog onOpenChange={setOpen} open={open}>
       <DialogTrigger
         disabled={Boolean(item.archivedAt)}
-        render={<Button size="sm" />}
+        render={<Button size="sm" variant="outline" />}
       >
         <PencilIcon data-icon="inline-start" />
         Editar
@@ -681,6 +733,30 @@ function EditVariantDialog({
         />
       </DialogContent>
     </Dialog>
+  );
+}
+
+function DigitalFileStatus({ item }: { item: VariantData }) {
+  if (!item.digitalFileName || !item.digitalFileSize) {
+    return (
+      <StatusPill
+        className="mt-0.5 w-fit"
+        label="Falta subir el archivo digital"
+        tone="waiting"
+      />
+    );
+  }
+
+  return (
+    <p className="flex items-center gap-1.5 text-sm text-slate-600">
+      <FileTextIcon
+        aria-hidden="true"
+        className="text-brand-ink size-4 shrink-0"
+      />
+      <span className="truncate">
+        {item.digitalFileName} · {formatFileSize(item.digitalFileSize)}
+      </span>
+    </p>
   );
 }
 
@@ -717,46 +793,40 @@ function VariantCard({
 
   return (
     <Card
-      className={
-        item.archivedAt
-          ? "ring-foreground/15 dark:ring-foreground/20 rounded-xl opacity-60 shadow-none"
-          : "ring-foreground/15 dark:ring-foreground/20 rounded-xl shadow-none"
-      }
+      className={cn(
+        "gap-3 rounded-2xl py-4 shadow-none ring-1 ring-slate-200 [--card-spacing:--spacing(4)] sm:flex-row sm:items-center sm:gap-4 sm:px-1",
+        isArchived && "bg-slate-50"
+      )}
     >
-      <CardHeader>
-        <CardTitle className="flex items-center justify-between gap-3">
-          <span>{item.name}</span>
-          <StatusBadge status={item.archivedAt ? "archived" : "active"} />
-        </CardTitle>
-        <CardDescription>
+      <div className="flex min-w-0 flex-1 flex-col gap-1 px-4 sm:pr-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3
+            className={cn(
+              "font-body text-base font-semibold",
+              isArchived ? "text-slate-600" : "text-slate-900"
+            )}
+          >
+            {item.name}
+          </h3>
+          {isArchived ? <StatusBadge status="archived" /> : null}
+        </div>
+        <p className="text-sm text-slate-600">
           {variantKindLabels[item.kind]} · {formatMoney(item.priceAmount)} ·{" "}
-          <span className="font-mono">{item.sku}</span>
-        </CardDescription>
-      </CardHeader>
-      {item.kind === "digital" ? (
-        <CardContent>
-          {item.digitalFileName && item.digitalFileSize ? (
-            <p className="text-muted-foreground flex items-center gap-2 text-sm">
-              <FileTextIcon
-                aria-hidden="true"
-                className="size-4 shrink-0 text-red-500"
-              />
-              <span className="truncate">
-                {item.digitalFileName} · {formatFileSize(item.digitalFileSize)}
-              </span>
-            </p>
-          ) : (
-            <p className="text-muted-foreground text-sm">
-              Sin archivo digital.
-            </p>
-          )}
-        </CardContent>
-      ) : null}
-      <CardFooter className="mt-auto justify-between">
+          {item.sku}
+        </p>
+        {item.kind === "digital" ? <DigitalFileStatus item={item} /> : null}
+      </div>
+      <div className="flex shrink-0 gap-2 px-4 sm:pl-0">
+        <EditVariantDialog item={item} productId={productId} />
         <Button
+          className={
+            isArchived
+              ? undefined
+              : "text-slate-600 hover:bg-red-50 hover:text-red-700"
+          }
           onClick={toggleArchived}
           size="sm"
-          variant={isArchived ? "outline" : "destructive"}
+          variant={isArchived ? "outline" : "ghost"}
         >
           {isArchived ? (
             <ArchiveRestoreIcon data-icon="inline-start" />
@@ -765,45 +835,45 @@ function VariantCard({
           )}
           {isArchived ? "Desarchivar" : "Archivar"}
         </Button>
-        <EditVariantDialog item={item} productId={productId} />
-      </CardFooter>
+      </div>
     </Card>
   );
 }
 
 function VariantManager({ data }: { data: ProductData }) {
+  const active = data.variants.filter((item) => !item.archivedAt).length;
+
   return (
-    <Card className="rounded-xl shadow-sm">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base font-semibold">
-          <LayersIcon aria-hidden="true" className="text-primary size-4" />
-          Variantes
-        </CardTitle>
-        <CardDescription>
-          El precio se puede cambiar cuando lo necesites.
-        </CardDescription>
-        <CardAction>
-          <NewVariantDialog productId={data.product.id} />
-        </CardAction>
-      </CardHeader>
-      <CardContent>
-        {data.variants.length ? (
-          <div className="grid gap-4 lg:grid-cols-2">
-            {data.variants.map((item) => (
-              <VariantCard
-                item={item}
-                key={item.id}
-                productId={data.product.id}
-              />
-            ))}
-          </div>
-        ) : (
-          <p className="text-muted-foreground text-sm">
+    <AdminPanel
+      action={<NewVariantDialog productId={data.product.id} />}
+      className="lg:col-start-1"
+      description={
+        data.variants.length
+          ? `${active} ${active === 1 ? "variante activa" : "variantes activas"}. El precio se puede cambiar cuando lo necesites.`
+          : "Cada versión que se vende: tamaño, color o formato digital."
+      }
+      title="Variantes"
+      titleId="product-variants-title"
+    >
+      {data.variants.length ? (
+        <div className="flex flex-col gap-3">
+          {data.variants.map((item) => (
+            <VariantCard
+              item={item}
+              key={item.id}
+              productId={data.product.id}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-300 px-6 py-10 text-center">
+          <LayersIcon aria-hidden="true" className="size-5 text-slate-500" />
+          <p className="text-sm text-slate-600">
             Este producto todavía no tiene variantes.
           </p>
-        )}
-      </CardContent>
-    </Card>
+        </div>
+      )}
+    </AdminPanel>
   );
 }
 
@@ -821,46 +891,83 @@ function ProductDetailPage() {
   });
 
   if (product.isPending) {
-    return <p className="text-muted-foreground text-sm">Cargando producto…</p>;
+    return (
+      <>
+        <AdminPageHeader
+          back={backToProducts}
+          title={
+            <>
+              <span className="sr-only">Cargando producto</span>
+              <span
+                aria-hidden="true"
+                className="block h-9 w-72 max-w-full animate-pulse rounded-full bg-slate-200/80 motion-reduce:animate-none"
+              />
+            </>
+          }
+        />
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <AdminPanel flush>
+            <AdminLoading label="Cargando producto" rows={4} />
+          </AdminPanel>
+          <AdminPanel className="hidden lg:block">
+            <div aria-hidden="true" className="flex flex-col gap-4">
+              <Skeleton className="h-5 w-28 rounded-full bg-slate-200/80" />
+              <Skeleton className="h-10 rounded-xl bg-slate-200/80" />
+              <Skeleton className="h-10 rounded-xl bg-slate-200/80" />
+              <Skeleton className="h-10 rounded-full bg-slate-200/80" />
+            </div>
+          </AdminPanel>
+        </div>
+      </>
+    );
   }
 
   if (product.isError || !product.data) {
     return (
-      <p className="text-destructive text-sm">
-        No se pudo encontrar o cargar el producto.
-      </p>
+      <>
+        <AdminPageHeader back={backToProducts} title="Producto no disponible" />
+        <AdminPanel>
+          <AdminError
+            message="No se pudo encontrar o cargar el producto."
+            onRetry={() => product.refetch()}
+          />
+        </AdminPanel>
+      </>
     );
   }
+
+  const current = product.data.product;
 
   return (
     <>
       <AdminPageHeader
         actions={
-          <Link
-            className={buttonVariants({ variant: "outline" })}
-            to="/admin/products"
-          >
-            <ArrowLeftIcon data-icon="inline-start" />
-            Catálogo
-          </Link>
+          current.status === "active" ? (
+            <a
+              className={buttonVariants({ variant: "outline" })}
+              data-size="default"
+              data-variant="outline"
+              href={`/products/${current.slug}`}
+              rel="noopener"
+              target="_blank"
+            >
+              Ver en la tienda
+              <ArrowUpRightIcon data-icon="inline-end" />
+              <span className="sr-only">(se abre en otra pestaña)</span>
+            </a>
+          ) : null
         }
-        eyebrow="Producto"
-        title={
-          <>
-            {product.data.product.name}
-            <StatusBadge
-              className="px-3 py-1 text-sm"
-              status={product.data.product.status}
-            />
-          </>
-        }
+        back={backToProducts}
+        meta={<StatusBadge status={current.status} />}
+        title={current.name}
       />
-      <ProductBasics categories={categories.data ?? []} data={product.data} />
-      <MediaManager
-        media={product.data.media}
-        productId={product.data.product.id}
-      />
-      <VariantManager data={product.data} />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <ProductBasics categories={categories.data ?? []} data={product.data} />
+        <VariantManager data={product.data} />
+        <div className="lg:col-start-1">
+          <MediaManager media={product.data.media} productId={current.id} />
+        </div>
+      </div>
     </>
   );
 }
@@ -886,6 +993,8 @@ const newVariantDefaults: NewVariantValues = {
   priceAmount: 0,
   sku: "",
 };
+
+const backToProducts = { label: "Productos", to: "/admin/products" } as const;
 
 const variantKindLabels = {
   digital: "Digital",

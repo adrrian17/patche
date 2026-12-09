@@ -42,13 +42,13 @@ function AdminLayout() {
   }
 
   return (
-    <div className="admin-shell bg-background text-foreground min-h-svh min-w-0">
+    <div className="admin-shell bg-paper font-body min-h-svh min-w-0 text-slate-800">
       <SidebarProvider>
-        <AppSidebar collapsible="icon" user={session.user} />
-        <SidebarInset className="min-w-0">
+        <AppSidebar collapsible="icon" user={session.user} variant="inset" />
+        <SidebarInset className="bg-paper min-w-0 md:ring-1 md:ring-slate-200/70">
           <SiteHeader />
-          <div className="min-w-0 px-5 py-8 sm:px-8 lg:px-10">
-            <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
+          <div className="min-w-0 px-4 pt-6 pb-16 sm:px-6 sm:pt-8 lg:px-10">
+            <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 md:gap-8">
               <Outlet />
             </div>
           </div>

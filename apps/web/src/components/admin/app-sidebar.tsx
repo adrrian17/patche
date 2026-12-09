@@ -20,7 +20,7 @@ interface AppSidebarProps extends ComponentProps<typeof Sidebar> {
 export function AppSidebar({ user, ...props }: AppSidebarProps) {
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader>
+      <SidebarHeader className="h-14 justify-center px-3">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
@@ -29,7 +29,7 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
             >
               <img
                 alt="Patche"
-                className="h-12 w-full object-contain object-left group-data-[collapsible=icon]:hidden"
+                className="h-9 w-auto object-contain object-left group-data-[collapsible=icon]:hidden"
                 src="/logo.png"
               />
               <img
@@ -41,7 +41,7 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className="pt-2">
         <NavMain />
       </SidebarContent>
       <SidebarFooter>

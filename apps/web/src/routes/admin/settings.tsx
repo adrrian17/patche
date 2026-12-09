@@ -1,13 +1,6 @@
 import type { HomeImageSlot } from "@patche/storage";
 import { Button } from "@patche/ui/components/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@patche/ui/components/card";
-import {
   Field,
   FieldDescription,
   FieldGroup,
@@ -17,11 +10,13 @@ import { Input } from "@patche/ui/components/input";
 import { useForm } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { ImageIcon, SaveIcon, Settings2Icon, TruckIcon } from "lucide-react";
+import { ImageIcon, SaveIcon, UploadIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { AdminPageHeader } from "@/components/admin/page-header";
+import { AdminPanel } from "@/components/admin/panel";
+import { AdminError, AdminLoading } from "@/components/admin/query-state";
 import { getHomeImages } from "@/functions/home-images";
 import {
   getStoreSettings,
@@ -67,39 +62,42 @@ function ShippingForm({
   });
 
   return (
-    <Card className="max-w-xl rounded-xl shadow-sm">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base font-semibold">
-          <TruckIcon aria-hidden="true" className="text-primary size-4" />
-          Tarifa de envío
-        </CardTitle>
-        <CardDescription>
-          Se cobra una vez cuando el checkout contiene al menos un producto
-          físico, salvo que el subtotal alcance el mínimo de envío gratis.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            form.handleSubmit();
-          }}
-        >
-          <FieldGroup>
+    <AdminPanel
+      description="Se cobra una vez cuando el checkout trae al menos un producto físico, salvo que el subtotal alcance el mínimo de envío gratis."
+      title="Tarifa de envío"
+      titleId="shipping-title"
+    >
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          form.handleSubmit();
+        }}
+      >
+        <FieldGroup className="gap-5">
+          <div className="grid gap-5 sm:grid-cols-2">
             <form.Field name="pesos">
               {(field) => (
                 <Field>
                   <FieldLabel htmlFor="shipping-rate">Monto en MXN</FieldLabel>
-                  <Input
-                    id="shipping-rate"
-                    min="0"
-                    step="0.01"
-                    type="number"
-                    value={field.state.value}
-                    onChange={(event) =>
-                      field.handleChange(event.target.valueAsNumber)
-                    }
-                  />
+                  <div className="relative">
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-slate-500"
+                    >
+                      $
+                    </span>
+                    <Input
+                      className="pl-7 tabular-nums"
+                      id="shipping-rate"
+                      min="0"
+                      step="0.01"
+                      type="number"
+                      value={field.state.value}
+                      onChange={(event) =>
+                        field.handleChange(event.target.valueAsNumber)
+                      }
+                    />
+                  </div>
                 </Field>
               )}
             </form.Field>
@@ -109,31 +107,42 @@ function ShippingForm({
                   <FieldLabel htmlFor="free-shipping-minimum">
                     Envío gratis desde (MXN)
                   </FieldLabel>
-                  <Input
-                    aria-describedby="free-shipping-minimum-help"
-                    id="free-shipping-minimum"
-                    min="0"
-                    step="0.01"
-                    type="number"
-                    value={field.state.value}
-                    onChange={(event) =>
-                      field.handleChange(event.target.valueAsNumber)
-                    }
-                  />
+                  <div className="relative">
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-slate-500"
+                    >
+                      $
+                    </span>
+                    <Input
+                      className="pl-7 tabular-nums"
+                      aria-describedby="free-shipping-minimum-help"
+                      id="free-shipping-minimum"
+                      min="0"
+                      step="0.01"
+                      type="number"
+                      value={field.state.value}
+                      onChange={(event) =>
+                        field.handleChange(event.target.valueAsNumber)
+                      }
+                    />
+                  </div>
                   <FieldDescription id="free-shipping-minimum-help">
                     Deja 0 para cobrar siempre el envío.
                   </FieldDescription>
                 </Field>
               )}
             </form.Field>
+          </div>
+          <div className="flex justify-end border-t border-slate-100 pt-5">
             <Button type="submit">
               <SaveIcon data-icon="inline-start" />
               Guardar tarifa
             </Button>
-          </FieldGroup>
-        </form>
-      </CardContent>
-    </Card>
+          </div>
+        </FieldGroup>
+      </form>
+    </AdminPanel>
   );
 }
 
@@ -192,22 +201,29 @@ function HomeImageField({
   }
 
   return (
-    <Field>
-      <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
-      <div className="flex items-center gap-4">
+    <Field className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-4 sm:flex sm:flex-col sm:items-stretch sm:gap-3">
+      <div className="relative aspect-4/3 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
         {url ? (
-          <img
-            alt=""
-            className="size-16 shrink-0 rounded-lg border object-cover"
-            src={url}
-          />
+          <img alt="" className="size-full object-cover" src={url} />
         ) : (
-          <div className="bg-muted text-muted-foreground flex size-16 shrink-0 items-center justify-center rounded-lg border text-xs">
-            Vacía
+          <div className="flex size-full flex-col items-center justify-center gap-1.5 text-sm text-slate-600">
+            <ImageIcon aria-hidden="true" className="size-5" />
+            Sin imagen
           </div>
         )}
-        <Input
+        {uploading ? (
+          <div className="absolute inset-0 flex items-center justify-center bg-white/80 text-sm font-medium text-slate-900">
+            Subiendo…
+          </div>
+        ) : null}
+      </div>
+      <div className="flex flex-col items-start gap-2">
+        <FieldLabel className="text-slate-900" htmlFor={inputId}>
+          {label}
+        </FieldLabel>
+        <input
           accept="image/avif,image/gif,image/jpeg,image/png,image/webp"
+          className="peer sr-only"
           disabled={uploading}
           id={inputId}
           type="file"
@@ -220,54 +236,52 @@ function HomeImageField({
             }
           }}
         />
+        <label
+          className="peer-focus-visible:outline-brand inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 text-sm font-semibold text-slate-900 transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-disabled:cursor-wait peer-disabled:opacity-60 hover:border-slate-900"
+          htmlFor={inputId}
+        >
+          <UploadIcon aria-hidden="true" className="size-4" />
+          {url ? "Cambiar" : "Subir"}
+        </label>
       </div>
     </Field>
   );
 }
 
-function HomeImagesCard() {
+function HomeImagesSection() {
   const homeImages = useQuery({
     queryFn: () => getHomeImages(),
     queryKey: homeImagesQueryKey,
   });
 
   return (
-    <section aria-labelledby="home-images-title">
-      <Card className="max-w-xl rounded-xl shadow-sm">
-        <CardHeader>
-          <CardTitle
-            className="flex items-center gap-2 text-base font-semibold"
-            id="home-images-title"
-          >
-            <ImageIcon aria-hidden="true" className="text-primary size-4" />
-            Imágenes de inicio
-          </CardTitle>
-          <CardDescription>
-            Se muestran en la página de inicio de la tienda. Al subir una imagen
-            se reemplaza la anterior.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {homeImages.isError && (
-            <p className="text-destructive text-sm">
-              No se pudieron cargar las imágenes.
-            </p>
-          )}
-          {homeImages.isSuccess && (
-            <FieldGroup>
-              {homeImageFields.map(({ label, slot }) => (
-                <HomeImageField
-                  key={slot}
-                  label={label}
-                  slot={slot}
-                  url={homeImages.data[slot]}
-                />
-              ))}
-            </FieldGroup>
-          )}
-        </CardContent>
-      </Card>
-    </section>
+    <AdminPanel
+      description="Las tres fotos grandes del inicio de la tienda. Al subir una imagen se reemplaza la anterior."
+      title="Imágenes de inicio"
+      titleId="home-images-title"
+    >
+      {homeImages.isPending && (
+        <AdminLoading label="Cargando imágenes" rows={1} />
+      )}
+      {homeImages.isError && (
+        <AdminError
+          message="No se pudieron cargar las imágenes."
+          onRetry={() => homeImages.refetch()}
+        />
+      )}
+      {homeImages.isSuccess && (
+        <div className="grid gap-4 sm:grid-cols-3 sm:gap-5">
+          {homeImageFields.map(({ label, slot }) => (
+            <HomeImageField
+              key={slot}
+              label={label}
+              slot={slot}
+              url={homeImages.data[slot]}
+            />
+          ))}
+        </div>
+      )}
+    </AdminPanel>
   );
 }
 
@@ -279,23 +293,19 @@ function SettingsPage() {
 
   return (
     <>
-      <AdminPageHeader icon={Settings2Icon} title="Ajustes" />
+      <AdminPageHeader title="Ajustes" />
       {settings.isPending && (
-        <p className="text-muted-foreground text-sm">Cargando ajustes…</p>
+        <AdminPanel flush>
+          <AdminLoading label="Cargando ajustes" rows={2} />
+        </AdminPanel>
       )}
       {settings.isError && (
-        <div className="flex flex-col items-start gap-3">
-          <p className="text-destructive text-sm">
-            No se pudieron cargar los ajustes.
-          </p>
-          <Button
-            onClick={async () => await settings.refetch()}
-            size="sm"
-            variant="outline"
-          >
-            Reintentar
-          </Button>
-        </div>
+        <AdminPanel>
+          <AdminError
+            message="No se pudieron cargar los ajustes."
+            onRetry={() => settings.refetch()}
+          />
+        </AdminPanel>
       )}
       {settings.isSuccess && settings.data && (
         <div className="flex flex-col gap-6">
@@ -303,13 +313,15 @@ function SettingsPage() {
             freeShippingMinimumAmount={settings.data.freeShippingMinimumAmount}
             shippingRateAmount={settings.data.shippingRateAmount}
           />
-          <HomeImagesCard />
+          <HomeImagesSection />
         </div>
       )}
       {settings.isSuccess && !settings.data && (
-        <p className="text-destructive text-sm">
-          No se encontraron los ajustes.
-        </p>
+        <AdminPanel>
+          <p className="text-sm font-medium text-red-700" role="alert">
+            No se encontraron los ajustes.
+          </p>
+        </AdminPanel>
       )}
     </>
   );

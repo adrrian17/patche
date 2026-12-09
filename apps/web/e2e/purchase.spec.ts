@@ -258,6 +258,10 @@ test("purchase, fulfillment, and refund complete through Stripe", async ({
     ).toBeVisible();
 
     await adminPage.getByRole("button", { name: "Reembolso total" }).click();
+    await adminPage
+      .getByRole("alertdialog", { name: "¿Reembolsar la orden completa?" })
+      .getByRole("button", { name: "Reembolsar" })
+      .click();
     await expect(
       adminPage.getByText("Reembolso pendiente", { exact: true })
     ).toBeVisible();
