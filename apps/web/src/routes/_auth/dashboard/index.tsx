@@ -156,7 +156,7 @@ function CustomerOrdersPage() {
               descargas.
             </p>
             <Link
-              className="bg-brand focus-visible:outline-brand mt-6 inline-flex h-12 items-center rounded-full px-7 font-semibold text-slate-900 transition-colors hover:bg-slate-900 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="bg-brand-ink focus-visible:outline-brand mt-6 inline-flex h-12 items-center rounded-full px-7 font-semibold text-white transition-colors hover:bg-[#00665b] focus-visible:outline-2 focus-visible:outline-offset-2"
               to="/products"
             >
               Explorar la tienda

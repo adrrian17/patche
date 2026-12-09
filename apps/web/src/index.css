@@ -72,13 +72,7 @@ body:has(.storefront) {
   background-image: none;
 }
 
-.storefront {
-  /* Logo teal fill; dark text on it is 6:1 (white would be 3:1). */
-  --primary: var(--color-brand);
-  --primary-foreground: #0f172a;
-  --ring: #38a396;
-}
-
+.storefront,
 .admin-shell {
   /* Darker logo teal so white button text passes AA (about 5.4:1). */
   --primary: var(--color-brand-ink);
@@ -148,7 +142,7 @@ body:has(.storefront) {
     padding-inline: 0.875rem;
   }
 
-  .admin-shell .group\/button[data-variant="default"]:hover {
+  :is(.admin-shell, .storefront) .group\/button[data-variant="default"]:hover {
     background-color: #00665b;
   }
 

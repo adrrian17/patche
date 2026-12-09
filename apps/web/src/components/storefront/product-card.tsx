@@ -9,7 +9,7 @@ import type { VariantKind } from "@/lib/catalog";
 import { formatMoney } from "@/lib/format";
 
 const kindBadgeStyles = {
-  digital: "bg-brand text-slate-900",
+  digital: "bg-brand-ink text-white",
   physical: "bg-white text-slate-800 ring-1 ring-slate-200",
 } satisfies Record<VariantKind, string>;
 
@@ -112,7 +112,7 @@ function CardBadge({ product }: { product: StoreProductCard }) {
 
   if (product.kinds[0] === "digital") {
     return (
-      <span className={cn(badgeBase, "bg-brand text-slate-900")}>Digital</span>
+      <span className={cn(badgeBase, "bg-brand-ink text-white")}>Digital</span>
     );
   }
 
