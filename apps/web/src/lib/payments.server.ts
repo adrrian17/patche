@@ -642,3 +642,42 @@ export async function startCustomerCheckout(
     }
   );
 }
+
+export async function cancelCustomerCheckoutReservation(
+  customerId: string,
+  reservationId: string
+): Promise<void> {
+  const db = createDb();
+
+  const reservation = await db
+    .select()
+    .from(checkoutReservation)
+    .where(
+      and(
+        eq(checkoutReservation.id, reservationId),
+        eq(checkoutReservation.customerId, customerId)
+      )
+    )
+    .get();
+
+  if (
+    reservation?.status !== "active" ||
+    !reservation.stripeCheckoutSessionId
+  ) {
+    return;
+  }
+
+  const stripe = getStripeClient();
+
+  const session = await stripe.checkout.sessions.retrieve(
+    reservation.stripeCheckoutSessionId
+  );
+
+  if (session.status === "open") {
+    await stripe.checkout.sessions.expire(session.id);
+  }
+
+  if (session.status === "open" || session.status === "expired") {
+    await releaseInventoryReservation(reservationId);
+  }
+}

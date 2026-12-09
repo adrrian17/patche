@@ -8,10 +8,20 @@ function AuthLayout() {
 
 export const Route = createFileRoute("/_auth")({
   component: AuthLayout,
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }) => {
     const session = await getUser();
 
     if (!session) {
+      if (
+        location.pathname === "/dashboard" &&
+        new URLSearchParams(location.searchStr).get("checkout") === "success"
+      ) {
+        throw redirect({
+          to: "/login",
+          search: { next: "/dashboard?checkout=success" },
+        });
+      }
+
       throw redirect({
         to: "/login",
       });

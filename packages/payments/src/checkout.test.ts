@@ -222,7 +222,8 @@ describe(startCheckout, () => {
       reservationId: capturedParams?.metadata?.reservationId,
       successUrl: capturedParams?.success_url,
     }).toStrictEqual({
-      cancelUrl: "https://patche.mx/cart",
+      cancelUrl:
+        "https://patche.mx/cart?checkout=canceled&reservation=reservation_1",
       expiresAt: expect.any(Number),
       idempotencyKey: "checkout:reservation_1",
       intentReservationId: "reservation_1",
@@ -355,6 +356,7 @@ describe(startCheckout, () => {
 
     expect(capturedParams?.shipping_address_collection).toBeUndefined();
     expect(capturedParams?.shipping_options).toBeUndefined();
+    expect(capturedParams?.cancel_url).toBe("https://patche.mx/cart");
     expect(shippingPolicyReads).toBe(0);
   });
 

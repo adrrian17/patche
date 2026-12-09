@@ -18,7 +18,7 @@ import {
 import { ProductImage } from "@/components/storefront/product-card";
 import { listCustomerOrders } from "@/functions/customer-orders";
 import type { CustomerOrderListEntry } from "@/functions/customer-orders";
-import { clearCart } from "@/lib/cart";
+import { consumeCheckoutItems } from "@/lib/cart";
 import { formatDay, formatMoney, formatOrderReference } from "@/lib/format";
 
 function itemSummary(order: CustomerOrderListEntry) {
@@ -101,7 +101,7 @@ function CheckoutConfirmationBanner({ onDismiss }: { onDismiss: () => void }) {
   const navigate = Route.useNavigate();
 
   useEffect(() => {
-    clearCart();
+    consumeCheckoutItems();
     void navigate({ replace: true, search: {}, to: "/dashboard" });
   }, [navigate]);
 

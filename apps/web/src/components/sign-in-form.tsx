@@ -13,12 +13,15 @@ function SignInForm({
   onSwitchToSignUp,
   onForgotPassword,
 }: {
-  next?: "/cart";
+  next?: "/cart" | "/dashboard?checkout=success";
   onSwitchToSignUp: () => void;
   onForgotPassword: () => void;
 }) {
   const [authMessage, setAuthMessage] = useState<string | null>(null);
-  const continuePath = next ? `/auth/continue?next=${next}` : "/auth/continue";
+
+  const continuePath = next
+    ? `/auth/continue?next=${encodeURIComponent(next)}`
+    : "/auth/continue";
 
   const form = useForm({
     defaultValues: {

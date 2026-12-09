@@ -153,12 +153,15 @@ export async function startCheckout(
     items: metadataItems,
   };
 
+  let cancelUrl = `${input.origin}/cart`;
+
   if (reservation) {
     metadata.reservationId = reservation.id;
+    cancelUrl = `${input.origin}/cart?checkout=canceled&reservation=${reservation.id}`;
   }
 
   const sessionParams: Stripe.Checkout.SessionCreateParams = {
-    cancel_url: `${input.origin}/cart`,
+    cancel_url: cancelUrl,
     client_reference_id: input.customerId,
     line_items: input.items.map((item) => {
       const variant = requireVariant(item.variantId);

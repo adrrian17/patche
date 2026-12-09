@@ -11,6 +11,7 @@ export interface CartLine {
 const maxCartLines = 10;
 
 const storageKey = "patche.cart";
+const checkoutStorageKey = "patche.checkout.items";
 
 const cartSchema = z
   .array(
@@ -25,10 +26,10 @@ const emptyCart: CartLine[] = [];
 const listeners = new Set<() => void>();
 let snapshot: CartLine[] | null = null;
 
-function read(): CartLine[] {
+function read(key = storageKey): CartLine[] {
   try {
     const parsed = cartSchema.safeParse(
-      JSON.parse(localStorage.getItem(storageKey) ?? "[]")
+      JSON.parse(localStorage.getItem(key) ?? "[]")
     );
 
     return parsed.success ? parsed.data : emptyCart;
@@ -137,6 +138,31 @@ export function reconcileCart(available: Map<string, number>) {
   }
 }
 
-export function clearCart() {
-  write(emptyCart);
+export function rememberCheckoutItems(items: CartLine[]) {
+  localStorage.setItem(checkoutStorageKey, JSON.stringify(items));
+}
+
+export function clearCheckoutItems() {
+  localStorage.removeItem(checkoutStorageKey);
+}
+
+export function consumeCheckoutItems() {
+  if (localStorage.getItem(checkoutStorageKey) === null) {
+    write(emptyCart);
+
+    return;
+  }
+
+  const purchased = new Map(
+    read(checkoutStorageKey).map((line) => [line.variantId, line.quantity])
+  );
+
+  const remaining = read().flatMap((line) => {
+    const quantity = line.quantity - (purchased.get(line.variantId) ?? 0);
+
+    return quantity > 0 ? [{ ...line, quantity }] : [];
+  });
+
+  write(remaining);
+  clearCheckoutItems();
 }
