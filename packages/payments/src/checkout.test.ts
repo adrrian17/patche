@@ -214,16 +214,21 @@ describe(startCheckout, () => {
       JSON.parse(String(capturedParams?.metadata?.items ?? "null"))
     ).toStrictEqual([{ qty: 2, variantId: "variant_1" }]);
     expect({
+      cancelUrl: capturedParams?.cancel_url,
       idempotencyKey: capturedOptions?.idempotencyKey,
       intentReservationId:
         capturedParams?.payment_intent_data?.metadata?.reservationId,
       expiresAt: capturedParams?.expires_at,
       reservationId: capturedParams?.metadata?.reservationId,
+      successUrl: capturedParams?.success_url,
     }).toStrictEqual({
+      cancelUrl:
+        "https://patche.mx/cart?checkout=canceled&reservation=reservation_1",
       expiresAt: expect.any(Number),
       idempotencyKey: "checkout:reservation_1",
       intentReservationId: "reservation_1",
       reservationId: "reservation_1",
+      successUrl: "https://patche.mx/dashboard?checkout=success",
     });
   });
 
@@ -351,6 +356,7 @@ describe(startCheckout, () => {
 
     expect(capturedParams?.shipping_address_collection).toBeUndefined();
     expect(capturedParams?.shipping_options).toBeUndefined();
+    expect(capturedParams?.cancel_url).toBe("https://patche.mx/cart");
     expect(shippingPolicyReads).toBe(0);
   });
 

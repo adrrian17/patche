@@ -189,6 +189,14 @@ test("purchase, fulfillment, and refund complete through Stripe", async ({
     .last()
     .click();
   await expect(page).toHaveURL(/\/dashboard/u, { timeout: 60_000 });
+  await expect(page).toHaveURL(`${baseURL}/dashboard`);
+  await expect(
+    page.getByRole("status").filter({ hasText: "¡Gracias por tu compra!" })
+  ).toBeVisible();
+  await page.goto("/cart");
+  await expect(
+    page.getByText("Tu carrito está vacío.", { exact: true })
+  ).toBeVisible();
 
   let event: Stripe.Event | undefined;
   await expect(async () => {

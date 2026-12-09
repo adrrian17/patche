@@ -3,6 +3,7 @@ import type { ShippingPolicy } from "@patche/payments/shipping";
 import { useQuery } from "@tanstack/react-query";
 import {
   Link,
+  Navigate,
   createFileRoute,
   useHydrated,
   useNavigate,
@@ -18,20 +19,23 @@ import {
   Trash2Icon,
   TruckIcon,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
+import { z } from "zod";
 
 import {
   KindBadge,
   ProductCard,
   ProductImage,
 } from "@/components/storefront/product-card";
+import { cancelCheckoutReservation } from "@/functions/cancel-checkout-reservation";
 import { createCheckoutSession } from "@/functions/create-checkout-session";
 import { getCartDetails, listStoreProducts } from "@/functions/storefront";
 import type { CartLineDetail, StoreProductCard } from "@/functions/storefront";
 import {
   cartCount,
-  clearCart,
+  clearCheckoutItems,
+  rememberCheckoutItems,
   reconcileCart,
   removeFromCart,
   setCartQuantity,
@@ -251,6 +255,45 @@ function ShippingRows({ summary }: { summary: ShippingSummary }) {
   );
 }
 
+function CanceledCheckout() {
+  const hydrated = useHydrated();
+  const { reservation } = Route.useSearch();
+  const { user } = Route.useRouteContext();
+
+  const cancellation = useQuery({
+    enabled: hydrated,
+    queryKey: ["cancel-checkout", reservation, user?.id],
+    retry: false,
+    queryFn: async () => {
+      clearCheckoutItems();
+
+      try {
+        if (reservation && user) {
+          await cancelCheckoutReservation({
+            data: { reservationId: reservation },
+          });
+        }
+      } catch {
+        toast.error(
+          "No pudimos cancelar el pago. Intenta de nuevo en unos minutos."
+        );
+      }
+
+      return true;
+    },
+  });
+
+  if (cancellation.isSuccess && !cancellation.isFetching) {
+    return <Navigate replace search={{}} to="/cart" />;
+  }
+
+  return (
+    <output className="mx-auto block w-full max-w-7xl px-4 py-12">
+      Actualizando tu carrito...
+    </output>
+  );
+}
+
 function CartPage() {
   const hydrated = useHydrated();
   const lines = useCart();
@@ -262,22 +305,18 @@ function CartPage() {
   const details = useQuery({
     enabled: hydrated && variantIds.length > 0,
     placeholderData: (previous) => previous,
-    queryFn: () => getCartDetails({ data: { variantIds } }),
-    queryKey: ["cart-details", variantIds],
-  });
-
-  useEffect(() => {
-    if (details.data && !details.isPlaceholderData) {
+    queryFn: async () => {
+      const result = await getCartDetails({ data: { variantIds } });
       reconcileCart(
         new Map(
-          details.data.lines.map(({ variant }) => [
-            variant.id,
-            variant.maxQuantity,
-          ])
+          result.lines.map(({ variant }) => [variant.id, variant.maxQuantity])
         )
       );
-    }
-  }, [details.data, details.isPlaceholderData]);
+
+      return result;
+    },
+    queryKey: ["cart-details", variantIds],
+  });
 
   const detailById = new Map(
     details.data?.lines.map((detail) => [detail.variant.id, detail])
@@ -316,17 +355,17 @@ function CartPage() {
     setPending(true);
 
     try {
+      const checkoutItems = visibleLines.map(({ detail, quantity }) => ({
+        quantity,
+        variantId: detail.variant.id,
+      }));
+
       const session = await createCheckoutSession({
-        data: {
-          items: visibleLines.map(({ detail, quantity }) => ({
-            quantity,
-            variantId: detail.variant.id,
-          })),
-        },
+        data: { items: checkoutItems },
       });
 
-      // ponytail: Stripe returns to /dashboard, so the cart empties before leaving; keep it until a confirmation page exists.
-      clearCart();
+      rememberCheckoutItems(checkoutItems);
+
       window.location.assign(session.url);
     } catch (error) {
       toast.error(
@@ -465,7 +504,17 @@ function CartPage() {
   );
 }
 
+function CartRoute() {
+  const { checkout } = Route.useSearch();
+
+  return checkout === "canceled" ? <CanceledCheckout /> : <CartPage />;
+}
+
 export const Route = createFileRoute("/_store/cart")({
+  validateSearch: z.object({
+    checkout: z.literal("canceled").optional().catch(undefined),
+    reservation: z.string().min(1).max(64).optional().catch(undefined),
+  }),
   // Suggestions are optional; a failure must never block the cart or checkout.
   loader: async (): Promise<StoreProductCard[]> => {
     try {
@@ -475,5 +524,5 @@ export const Route = createFileRoute("/_store/cart")({
     }
   },
   head: () => ({ meta: [{ title: "Carrito · Patche" }] }),
-  component: CartPage,
+  component: CartRoute,
 });

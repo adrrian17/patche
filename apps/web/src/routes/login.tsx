@@ -56,7 +56,10 @@ function RouteComponent() {
 export const Route = createFileRoute("/login")({
   validateSearch: z.object({
     error: z.string().optional(),
-    next: z.literal("/cart").optional(),
+    next: z
+      .enum(["/cart", "/dashboard?checkout=success"])
+      .optional()
+      .catch(undefined),
   }),
   loader: () => getHomeImages(),
   head: () => ({ meta: [{ title: "Iniciar sesión · Patche" }] }),

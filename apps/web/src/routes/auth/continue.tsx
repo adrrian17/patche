@@ -6,7 +6,10 @@ import { getUser } from "@/functions/get-user";
 export const Route = createFileRoute("/auth/continue")({
   validateSearch: z.object({
     error: z.string().optional(),
-    next: z.literal("/cart").optional(),
+    next: z
+      .enum(["/cart", "/dashboard?checkout=success"])
+      .optional()
+      .catch(undefined),
   }),
   beforeLoad: async ({ search }) => {
     if (search.error) {
@@ -23,6 +26,10 @@ export const Route = createFileRoute("/auth/continue")({
       throw redirect({ to: "/admin" });
     }
 
-    throw redirect({ to: search.next ?? "/dashboard" });
+    if (search.next === "/dashboard?checkout=success") {
+      throw redirect({ to: "/dashboard", search: { checkout: "success" } });
+    }
+
+    throw redirect({ to: search.next === "/cart" ? "/cart" : "/dashboard" });
   },
 });

@@ -1,10 +1,16 @@
 import type { Stripe } from "@patche/payments";
 import { processStripeEvent } from "@patche/payments";
 import { env } from "cloudflare:workers";
-import { afterEach, describe, expect, test, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, test, vi } from "vite-plus/test";
 
 import { releaseExpiredInventoryReservations } from "./inventory-reservations.server";
-import { createWebhookStore } from "./payments.server";
+import {
+  cancelCustomerCheckoutReservation,
+  createWebhookStore,
+} from "./payments.server";
+
+const reservationStatusQuery =
+  "SELECT status FROM checkout_reservation WHERE id = ?";
 
 const customerId = "customer_1";
 const productId = "product_1";
@@ -198,7 +204,7 @@ describe("Stripe webhook inventory reservation", () => {
     );
 
     const [reservation, releasedMovement] = await Promise.all([
-      env.DB.prepare("SELECT status FROM checkout_reservation WHERE id = ?")
+      env.DB.prepare(reservationStatusQuery)
         .bind(reservationId)
         .first<{ status: string }>(),
       env.DB.prepare(
@@ -225,7 +231,7 @@ describe("Stripe webhook inventory reservation", () => {
     await releaseExpiredInventoryReservations(new Date(expiresAt + 1));
 
     const [reservation, movement, releasedMovement] = await Promise.all([
-      env.DB.prepare("SELECT status FROM checkout_reservation WHERE id = ?")
+      env.DB.prepare(reservationStatusQuery)
         .bind(reservationId)
         .first<{ status: string }>(),
       env.DB.prepare(
@@ -388,4 +394,57 @@ describe("Stripe webhook event store", () => {
     expect(paidOrder?.paymentStatus).toBe("refunded");
     expect(grant?.revokedAt).toEqual(expect.any(Number));
   });
+});
+
+describe("customer checkout cancellation", () => {
+  it.each([
+    ["open", customerId, "released", 1, 2],
+    ["expired", customerId, "released", 1, 1],
+    ["complete", customerId, "active", 0, 1],
+    ["open", "another_customer", "active", 0, 0],
+  ])(
+    "handles a %s Session for %s safely",
+    async (status, callerId, expectedStatus, stock, requests) => {
+      await seedCheckoutReservation();
+
+      const fetchMock = vi.fn(
+        (_input: RequestInfo | URL, init?: RequestInit) => {
+          const expiring = init?.method === "POST";
+
+          return Promise.resolve(
+            Response.json({
+              id: sessionId,
+              object: "checkout.session",
+              status: expiring ? "expired" : status,
+            })
+          );
+        }
+      );
+
+      vi.stubGlobal("fetch", fetchMock);
+
+      await cancelCustomerCheckoutReservation(callerId, reservationId);
+
+      expect(
+        await env.DB.prepare(reservationStatusQuery)
+          .bind(reservationId)
+          .first("status")
+      ).toBe(expectedStatus);
+      expect(
+        await env.DB.prepare(
+          "SELECT sum(quantity) AS stock FROM stock_movement WHERE variant_id = ?"
+        )
+          .bind(variantId)
+          .first("stock")
+      ).toBe(stock);
+      expect(fetchMock).toHaveBeenCalledTimes(requests);
+
+      if (status === "open" && callerId === customerId) {
+        expect(String(fetchMock.mock.calls[1]?.[0])).toBe(
+          `https://api.stripe.com/v1/checkout/sessions/${sessionId}/expire`
+        );
+        expect(fetchMock.mock.calls[1]?.[1]?.method).toBe("POST");
+      }
+    }
+  );
 });

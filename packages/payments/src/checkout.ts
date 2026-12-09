@@ -153,12 +153,15 @@ export async function startCheckout(
     items: metadataItems,
   };
 
+  let cancelUrl = `${input.origin}/cart`;
+
   if (reservation) {
     metadata.reservationId = reservation.id;
+    cancelUrl = `${input.origin}/cart?checkout=canceled&reservation=${reservation.id}`;
   }
 
   const sessionParams: Stripe.Checkout.SessionCreateParams = {
-    cancel_url: `${input.origin}/dashboard`,
+    cancel_url: cancelUrl,
     client_reference_id: input.customerId,
     line_items: input.items.map((item) => {
       const variant = requireVariant(item.variantId);
@@ -188,7 +191,7 @@ export async function startCheckout(
     }),
     mode: "payment",
     payment_method_types: ["card"],
-    success_url: `${input.origin}/dashboard`,
+    success_url: `${input.origin}/dashboard?checkout=success`,
     metadata,
   };
 
