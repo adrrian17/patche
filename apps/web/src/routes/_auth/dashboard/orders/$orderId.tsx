@@ -79,7 +79,7 @@ function OrderProgress({ steps }: { steps: ProgressStep[] }) {
   if (last && steps.every(({ state }) => state === "done")) {
     return (
       <p className="bg-mint text-brand-ink flex items-center gap-3 rounded-2xl px-5 py-4 font-semibold sm:px-6">
-        <span className="bg-brand flex size-7 items-center justify-center rounded-full text-slate-900">
+        <span className="bg-brand-ink flex size-7 items-center justify-center rounded-full text-white">
           <CheckIcon aria-hidden className="size-4" />
         </span>
         {last.label}
@@ -102,7 +102,7 @@ function OrderProgress({ steps }: { steps: ProgressStep[] }) {
             <span
               className={cn(
                 "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-                step.state === "done" && "bg-brand text-slate-900",
+                step.state === "done" && "bg-brand-ink text-white",
                 step.state === "current" &&
                   "border-brand-ink text-brand-ink border-2 bg-white",
                 step.state === "todo" &&

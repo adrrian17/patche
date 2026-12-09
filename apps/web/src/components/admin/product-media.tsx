@@ -1,13 +1,4 @@
-import { Badge } from "@patche/ui/components/badge";
 import { Button } from "@patche/ui/components/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@patche/ui/components/card";
 import {
   Dialog,
   DialogClose,
@@ -36,6 +27,7 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { AdminPanel } from "@/components/admin/panel";
 import type { getAdminProduct } from "@/functions/admin-products";
 import {
   deleteProductMedia,
@@ -557,146 +549,139 @@ export function MediaManager({
   }
 
   return (
-    <Card className="rounded-xl shadow-sm">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base font-semibold">
-          <ImageIcon aria-hidden="true" className="text-primary size-4" />
-          Imágenes
-        </CardTitle>
-        <CardDescription>
-          La primera imagen es la principal. Arrastra para cambiar el orden y
-          edita el texto alternativo debajo de cada una.
-        </CardDescription>
-        <CardAction>
-          <MediaUploadDialog productId={productId} />
-        </CardAction>
-      </CardHeader>
-      <CardContent>
-        {media.length ? (
-          <ul
-            aria-label="Imágenes del producto"
-            className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
-          >
-            {media.map((item, index) => {
-              const label = item.alt || `Imagen ${index + 1}`;
+    <AdminPanel
+      action={<MediaUploadDialog productId={productId} />}
+      description="La primera es la principal. Arrastra para ordenar y escribe el texto alternativo debajo de cada una."
+      title="Imágenes"
+      titleId="product-media-title"
+    >
+      {media.length ? (
+        <ul
+          aria-label="Imágenes del producto"
+          className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"
+        >
+          {media.map((item, index) => {
+            const label = item.alt || `Imagen ${index + 1}`;
 
-              return (
-                // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- drag is the pointer path; the grip button reorders by keyboard
-                <li
-                  className={cn(
-                    "bg-muted relative flex cursor-grab flex-col overflow-hidden rounded-xl border shadow-sm active:cursor-grabbing",
-                    draggingId === item.id && "opacity-50"
-                  )}
-                  draggable
-                  key={item.id}
-                  onDragEnd={() => setDraggingId(null)}
-                  onDragOver={(event) => {
-                    if (draggingId) {
-                      event.preventDefault();
-                    }
-                  }}
-                  onDragStart={(event) => {
-                    event.dataTransfer.effectAllowed = "move";
-                    event.dataTransfer.setData("text/plain", item.id);
-                    setDraggingId(item.id);
-                  }}
-                  onDrop={(event) => {
+            return (
+              // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- drag is the pointer path; the grip button reorders by keyboard
+              <li
+                className={cn(
+                  "relative flex cursor-grab flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition-colors hover:border-slate-300 active:cursor-grabbing",
+                  draggingId === item.id && "opacity-50"
+                )}
+                draggable
+                key={item.id}
+                onDragEnd={() => setDraggingId(null)}
+                onDragOver={(event) => {
+                  if (draggingId) {
                     event.preventDefault();
-                    const from = media.findIndex(({ id }) => id === draggingId);
-                    setDraggingId(null);
-                    move(from, index);
-                  }}
+                  }
+                }}
+                onDragStart={(event) => {
+                  event.dataTransfer.effectAllowed = "move";
+                  event.dataTransfer.setData("text/plain", item.id);
+                  setDraggingId(item.id);
+                }}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  const from = media.findIndex(({ id }) => id === draggingId);
+                  setDraggingId(null);
+                  move(from, index);
+                }}
+              >
+                <button
+                  aria-label={`Ver en grande: ${label}`}
+                  className="focus-visible:ring-ring/50 cursor-zoom-in outline-none focus-visible:ring-3 focus-visible:ring-inset"
+                  draggable={false}
+                  onClick={() => setViewingIndex(index)}
+                  type="button"
                 >
-                  <button
-                    aria-label={`Ver en grande: ${label}`}
-                    className="focus-visible:ring-ring/50 cursor-zoom-in outline-none focus-visible:ring-3 focus-visible:ring-inset"
+                  <img
+                    alt={item.alt}
+                    className="aspect-square w-full bg-slate-100 object-cover"
                     draggable={false}
-                    onClick={() => setViewingIndex(index)}
+                    src={item.url}
+                  />
+                </button>
+                <DeleteMediaDialog
+                  item={item}
+                  label={label}
+                  productId={productId}
+                />
+                {index === 0 ? (
+                  <span className="absolute top-2 left-2 inline-flex h-6 items-center gap-1 rounded-full bg-white px-2.5 text-xs font-semibold text-slate-900 shadow-sm">
+                    <StarIcon
+                      aria-hidden="true"
+                      className="text-mustard size-3 fill-current"
+                    />
+                    Principal
+                  </span>
+                ) : null}
+                <div className="flex items-center gap-1.5 border-t border-slate-100 px-2 py-1.5 text-xs text-slate-600">
+                  <button
+                    aria-label={`Reordenar ${label}, posición ${index + 1} de ${media.length}`}
+                    className="focus-visible:ring-ring/50 -m-0.5 shrink-0 cursor-grab rounded p-0.5 outline-none focus-visible:ring-3"
+                    onKeyDown={(event) => {
+                      const offset = keyboardOffsets.get(event.key);
+
+                      if (offset) {
+                        event.preventDefault();
+                        move(index, index + offset);
+                      }
+                    }}
                     type="button"
                   >
-                    <img
-                      alt={item.alt}
-                      className="aspect-square w-full object-cover"
-                      draggable={false}
-                      src={item.url}
-                    />
+                    <GripVerticalIcon aria-hidden="true" className="size-3.5" />
                   </button>
-                  <DeleteMediaDialog
-                    item={item}
-                    label={label}
-                    productId={productId}
-                  />
-                  {index === 0 ? (
-                    <Badge className="absolute top-2 left-2">
-                      <StarIcon data-icon="inline-start" />
-                      Principal
-                    </Badge>
-                  ) : null}
-                  <div className="text-muted-foreground flex items-center gap-1.5 px-2 py-1.5 text-xs">
-                    <button
-                      aria-label={`Reordenar ${label}, posición ${index + 1} de ${media.length}`}
-                      className="focus-visible:ring-ring/50 -m-0.5 shrink-0 cursor-grab rounded p-0.5 outline-none focus-visible:ring-3"
-                      onKeyDown={(event) => {
-                        const offset = keyboardOffsets.get(event.key);
-
-                        if (offset) {
-                          event.preventDefault();
-                          move(index, index + offset);
-                        }
-                      }}
-                      type="button"
-                    >
-                      <GripVerticalIcon
-                        aria-hidden="true"
-                        className="size-3.5"
-                      />
-                    </button>
-                    <input
-                      aria-label={`Texto alternativo de ${label}`}
-                      className="placeholder:text-muted-foreground focus-visible:bg-background focus-visible:ring-ring/50 hover:bg-background/60 min-w-0 flex-1 truncate rounded bg-transparent px-1 py-0.5 outline-none focus-visible:ring-3"
-                      defaultValue={item.alt}
-                      draggable={false}
-                      // Remount after a save so the field shows the stored value.
-                      key={item.alt}
-                      onBlur={(event) =>
+                  <input
+                    aria-label={`Texto alternativo de ${label}`}
+                    className="focus-visible:outline-brand min-w-0 flex-1 truncate rounded bg-transparent px-1 py-1 text-slate-700 placeholder:text-slate-500 hover:bg-slate-50 focus-visible:bg-white focus-visible:outline-2"
+                    defaultValue={item.alt}
+                    draggable={false}
+                    // Remount after a save so the field shows the stored value.
+                    key={item.alt}
+                    onBlur={(event) =>
+                      saveMediaAlt(
+                        queryClient,
+                        productId,
+                        item,
+                        event.target.value.trim()
+                      )
+                    }
+                    onKeyDown={(event) => {
+                      if (
+                        event.key === "Enter" &&
+                        !event.nativeEvent.isComposing
+                      ) {
                         saveMediaAlt(
                           queryClient,
                           productId,
                           item,
-                          event.target.value.trim()
-                        )
+                          event.currentTarget.value.trim()
+                        );
                       }
-                      onKeyDown={(event) => {
-                        if (
-                          event.key === "Enter" &&
-                          !event.nativeEvent.isComposing
-                        ) {
-                          saveMediaAlt(
-                            queryClient,
-                            productId,
-                            item,
-                            event.currentTarget.value.trim()
-                          );
-                        }
-                      }}
-                      placeholder="Añadir texto alternativo"
-                    />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="text-muted-foreground text-sm">
+                    }}
+                    placeholder="Añadir texto alternativo"
+                  />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-300 px-6 py-10 text-center">
+          <ImageIcon aria-hidden="true" className="size-5 text-slate-500" />
+          <p className="text-sm text-slate-600">
             Este producto todavía no tiene imágenes.
           </p>
-        )}
-      </CardContent>
+        </div>
+      )}
       <MediaViewer
         index={viewingIndex}
         media={media}
         onIndexChange={setViewingIndex}
       />
-    </Card>
+    </AdminPanel>
   );
 }

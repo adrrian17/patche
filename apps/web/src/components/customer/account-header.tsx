@@ -14,7 +14,7 @@ export function AccountHeader({ user }: { user: PublicUser }) {
       <div className="flex min-w-0 items-center gap-4">
         <span
           aria-hidden
-          className="bg-brand font-display flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-bold text-slate-900"
+          className="bg-brand-ink font-display flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-bold text-white"
         >
           {user.name.trim().charAt(0).toUpperCase()}
         </span>

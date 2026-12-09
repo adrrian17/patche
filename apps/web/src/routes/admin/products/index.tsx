@@ -1,19 +1,13 @@
-import { Badge } from "@patche/ui/components/badge";
 import { Button, buttonVariants } from "@patche/ui/components/button";
-import { Card, CardContent } from "@patche/ui/components/card";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogClose,
+  DialogFooter,
 } from "@patche/ui/components/dialog";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@patche/ui/components/empty";
 import {
   Field,
   FieldError,
@@ -48,19 +42,28 @@ import {
   NotebookTabsIcon,
   PencilIcon,
   PlusIcon,
+  SearchXIcon,
 } from "lucide-react";
 import { Fragment, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { AdminListToolbar } from "@/components/admin/list-toolbar";
 import { AdminPageHeader } from "@/components/admin/page-header";
+import { AdminPanel } from "@/components/admin/panel";
 import { MediaViewer } from "@/components/admin/product-media";
-import { StatusBadge } from "@/components/admin/status-badge";
+import {
+  AdminEmpty,
+  AdminError,
+  AdminLoading,
+} from "@/components/admin/query-state";
+import { QuietStatus, StatusBadge } from "@/components/admin/status-badge";
+import { StatusPill } from "@/components/status-pill";
 import { listAdminProducts } from "@/functions/admin-products";
 import { createProduct } from "@/functions/catalog";
 import { listCategories } from "@/functions/categories";
 import { errorMessage } from "@/lib/errors";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatMoney, formatShortDay } from "@/lib/format";
 import { productStatusLabels } from "@/lib/labels";
 
 const productSchema = z.object({
@@ -111,7 +114,7 @@ function ProductThumbnail({ item }: { item: ProductListItem }) {
 
   if (!item.mainImage) {
     return (
-      <div className="bg-muted text-muted-foreground flex size-12 items-center justify-center rounded-lg border">
+      <div className="flex size-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
         <ImageIcon aria-hidden="true" className="size-4" />
         <span className="sr-only">Sin imagen</span>
       </div>
@@ -127,13 +130,13 @@ function ProductThumbnail({ item }: { item: ProductListItem }) {
     <>
       <button
         aria-label={`Ver en grande: ${image.alt}`}
-        className="focus-visible:ring-ring/50 block cursor-zoom-in rounded-lg outline-none focus-visible:ring-3"
+        className="focus-visible:outline-brand block cursor-zoom-in rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2"
         onClick={() => setViewingIndex(0)}
         type="button"
       >
         <img
           alt={item.mainImage.alt}
-          className="bg-muted size-12 rounded-lg border object-cover"
+          className="size-12 rounded-xl bg-slate-100 object-cover"
           src={item.mainImage.url}
         />
       </button>
@@ -166,15 +169,15 @@ function ProductsTable({ products }: { products: ProductListItem[] }) {
   return (
     <Table>
       <TableHeader>
-        <TableRow>
-          <TableHead className="w-16">
+        <TableRow className="hidden hover:bg-transparent sm:table-row">
+          <TableHead className="w-20">
             <span className="sr-only">Imagen</span>
           </TableHead>
           <TableHead>Producto</TableHead>
-          <TableHead>Variantes</TableHead>
+          <TableHead className="hidden md:table-cell">Variantes</TableHead>
           <TableHead>Estado</TableHead>
-          <TableHead>Creado</TableHead>
-          <TableHead>
+          <TableHead className="hidden lg:table-cell">Creado</TableHead>
+          <TableHead className="hidden sm:table-cell">
             <span className="sr-only">Editar</span>
           </TableHead>
         </TableRow>
@@ -186,29 +189,32 @@ function ProductsTable({ products }: { products: ProductListItem[] }) {
 
           return (
             <Fragment key={item.id}>
-              <TableRow>
-                <TableCell>
+              <TableRow className="hover:bg-slate-50">
+                <TableCell className="py-2!">
                   <ProductThumbnail item={item} />
                 </TableCell>
-                <TableCell>
+                <TableCell className="max-w-0 min-w-40 whitespace-normal md:max-w-none">
                   <Link
-                    className="font-medium hover:underline"
+                    className="hover:text-brand-ink focus-visible:outline-brand rounded-sm font-semibold text-slate-900 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                     params={{ productId: item.id }}
                     to="/admin/products/$productId"
                   >
                     {item.name}
                   </Link>
-                  <span className="text-muted-foreground block font-mono text-xs">
+                  <span className="block truncate text-sm text-slate-600">
                     /{item.slug}
                   </span>
+                  <span className="block text-sm text-slate-900 tabular-nums md:hidden">
+                    {variantSummary(item.variants)}
+                  </span>
                 </TableCell>
-                <TableCell>
+                <TableCell className="hidden md:table-cell">
                   {item.variants.length ? (
                     <Button
                       aria-controls={variantsId}
                       aria-expanded={isExpanded}
                       onClick={() => toggle(item.id)}
-                      className="h-auto px-0 py-0 hover:bg-transparent hover:text-inherit has-data-[icon=inline-end]:pr-0 aria-expanded:bg-transparent aria-expanded:text-inherit dark:hover:bg-transparent"
+                      className="hover:text-brand-ink h-auto! px-0! py-0 font-medium text-slate-700 hover:bg-transparent has-data-[icon=inline-end]:pr-0 aria-expanded:bg-transparent aria-expanded:text-slate-900 dark:hover:bg-transparent"
                       size="sm"
                       variant="ghost"
                     >
@@ -222,16 +228,22 @@ function ProductsTable({ products }: { products: ProductListItem[] }) {
                       />
                     </Button>
                   ) : (
-                    <span className="text-muted-foreground text-sm">
+                    <span className="text-sm text-slate-600">
                       Sin variantes
                     </span>
                   )}
                 </TableCell>
                 <TableCell>
-                  <StatusBadge status={item.status} />
+                  {item.status === "active" ? (
+                    <QuietStatus label="Activo" />
+                  ) : (
+                    <StatusBadge status={item.status} />
+                  )}
                 </TableCell>
-                <TableCell>{formatDate(item.createdAt)}</TableCell>
-                <TableCell className="text-right">
+                <TableCell className="hidden text-slate-600 lg:table-cell">
+                  {formatShortDay(item.createdAt)}
+                </TableCell>
+                <TableCell className="hidden text-right sm:table-cell">
                   <Link
                     className={buttonVariants({
                       size: "icon-sm",
@@ -246,9 +258,9 @@ function ProductsTable({ products }: { products: ProductListItem[] }) {
                 </TableCell>
               </TableRow>
               {isExpanded ? (
-                <TableRow className="bg-muted/40 hover:bg-muted/40">
-                  <TableCell colSpan={2} />
-                  <TableCell colSpan={4}>
+                <TableRow className="bg-slate-50/70 hover:bg-slate-50/70">
+                  <TableCell className="hidden md:table-cell" colSpan={2} />
+                  <TableCell className="whitespace-normal" colSpan={4}>
                     <ul
                       aria-label={`Variantes de ${item.name}`}
                       className="flex flex-col divide-y"
@@ -257,25 +269,26 @@ function ProductsTable({ products }: { products: ProductListItem[] }) {
                       {item.variants.map((entry) => (
                         <li
                           className={cn(
-                            "flex items-center gap-3 py-2",
-                            entry.archivedAt && "text-muted-foreground"
+                            "flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm",
+                            entry.archivedAt && "text-slate-500"
                           )}
                           key={entry.id}
                         >
-                          <span className="font-medium">{entry.name}</span>
-                          <span className="text-muted-foreground tabular-nums">
+                          <span className="font-semibold text-slate-900">
+                            {entry.name}
+                          </span>
+                          <span className="text-slate-600 tabular-nums">
                             {formatMoney(entry.priceAmount)}
                           </span>
                           {entry.kind === "physical" ? (
-                            <Badge
-                              variant={
+                            <StatusPill
+                              label={`Stock ${entry.stock}`}
+                              tone={
                                 entry.stock <= entry.lowStockThreshold
-                                  ? "destructive"
-                                  : "outline"
+                                  ? "waiting"
+                                  : "neutral"
                               }
-                            >
-                              Stock {entry.stock}
-                            </Badge>
+                            />
                           ) : null}
                           {entry.archivedAt ? (
                             <StatusBadge status="archived" />
@@ -451,6 +464,11 @@ function NewProductDialog({
                 </Field>
               )}
             </form.Field>
+          </FieldGroup>
+          <DialogFooter className="mt-6">
+            <DialogClose render={<Button variant="outline" />}>
+              Cancelar
+            </DialogClose>
             <form.Subscribe
               selector={(state) => ({
                 canSubmit: state.canSubmit,
@@ -464,14 +482,30 @@ function NewProductDialog({
                 </Button>
               )}
             </form.Subscribe>
-          </FieldGroup>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
   );
 }
 
+const productViews = [
+  { label: "Todos", value: "all" },
+  { label: "Activos", value: "active" },
+  { label: "Borradores", value: "draft" },
+  { label: "Archivados", value: "archived" },
+] as const;
+
+type ProductView = (typeof productViews)[number]["value"];
+
+function matchesView(item: ProductListItem, view: ProductView) {
+  return view === "all" || item.status === view;
+}
+
 function ProductsPage() {
+  const [view, setView] = useState<ProductView>("all");
+  const [query, setQuery] = useState("");
+
   const products = useQuery({
     queryFn: () => listAdminProducts(),
     queryKey: ["admin", "products"],
@@ -482,47 +516,71 @@ function ProductsPage() {
     queryKey: ["admin", "categories"],
   });
 
+  const all = products.data ?? [];
+  const needle = query.trim().toLowerCase();
+
+  const visible = all.filter(
+    (item) =>
+      matchesView(item, view) &&
+      (!needle ||
+        item.name.toLowerCase().includes(needle) ||
+        item.slug.includes(needle))
+  );
+
   return (
     <>
       <AdminPageHeader
         actions={<NewProductDialog categories={categories.data ?? []} />}
-        icon={NotebookTabsIcon}
         title="Productos"
       />
-      <Card className="rounded-xl shadow-sm">
-        <CardContent>
-          {products.isPending && (
-            <p className="text-muted-foreground text-sm">Cargando productos…</p>
-          )}
-          {products.isError && (
-            <div className="flex flex-col items-start gap-3">
-              <p className="text-destructive text-sm">
-                No se pudieron cargar los productos.
-              </p>
-              <Button
-                onClick={async () => await products.refetch()}
-                size="sm"
-                variant="outline"
-              >
-                Reintentar
-              </Button>
-            </div>
-          )}
-          {products.isSuccess && products.data.length > 0 && (
-            <ProductsTable products={products.data} />
-          )}
-          {products.isSuccess && products.data.length === 0 && (
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle>Aún no hay productos</EmptyTitle>
-                <EmptyDescription>
-                  Usa el botón de arriba para crear el primero.
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          )}
-        </CardContent>
-      </Card>
+      <AdminPanel flush>
+        {products.isError ? null : (
+          <AdminListToolbar
+            disabled={!products.isSuccess}
+            filterLabel="Filtrar productos"
+            filters={productViews.map((item) => ({
+              count: products.isSuccess
+                ? all.filter((product) => matchesView(product, item.value))
+                    .length
+                : undefined,
+              label: item.label,
+              value: item.value,
+            }))}
+            onFilterChange={setView}
+            onQueryChange={setQuery}
+            query={query}
+            searchLabel="Buscar productos"
+            searchPlaceholder="Nombre o slug"
+            value={view}
+          />
+        )}
+        {products.isPending && (
+          <AdminLoading label="Cargando productos" rows={6} />
+        )}
+        {products.isError && (
+          <AdminError
+            message="No se pudieron cargar los productos."
+            onRetry={() => products.refetch()}
+          />
+        )}
+        {products.isSuccess && all.length === 0 && (
+          <AdminEmpty
+            description="Usa Nuevo producto para crear el primero."
+            icon={NotebookTabsIcon}
+            headingLevel={2}
+            title="Aún no hay productos"
+          />
+        )}
+        {products.isSuccess && all.length > 0 && visible.length === 0 && (
+          <AdminEmpty
+            description="Prueba con otro filtro o con otra búsqueda."
+            icon={SearchXIcon}
+            headingLevel={2}
+            title="Ningún producto coincide"
+          />
+        )}
+        {visible.length > 0 && <ProductsTable products={visible} />}
+      </AdminPanel>
     </>
   );
 }

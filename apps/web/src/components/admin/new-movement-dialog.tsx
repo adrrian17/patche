@@ -1,7 +1,9 @@
 import { Button } from "@patche/ui/components/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -23,8 +25,9 @@ import {
 } from "@patche/ui/components/select";
 import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDownToLineIcon } from "lucide-react";
+import { ArrowUpDownIcon, CheckIcon } from "lucide-react";
 import { useState } from "react";
+import type { ReactElement } from "react";
 import { toast } from "sonner";
 
 import { createStockMovement } from "@/functions/inventory";
@@ -46,15 +49,21 @@ const movementDefaults: MovementValues = {
 };
 
 export function NewMovementDialog({
+  trigger,
+  variantId = "",
   variants,
 }: {
+  /** A custom trigger, such as a per-row action; defaults to the page button. */
+  trigger?: ReactElement;
+  /** Preselects a Variant when the dialog opens from its row. */
+  variantId?: string;
   variants: { id: string; productName: string; variantName: string }[];
 }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
 
   const form = useForm({
-    defaultValues: movementDefaults,
+    defaultValues: { ...movementDefaults, variantId },
     onSubmit: async ({ value }) => {
       try {
         await createStockMovement({ data: value });
@@ -79,10 +88,14 @@ export function NewMovementDialog({
 
   return (
     <Dialog onOpenChange={setOpen} open={open}>
-      <DialogTrigger render={<Button />}>
-        <ArrowDownToLineIcon data-icon="inline-start" />
-        Registrar movimiento
-      </DialogTrigger>
+      {trigger ? (
+        <DialogTrigger render={trigger} />
+      ) : (
+        <DialogTrigger render={<Button />}>
+          <ArrowUpDownIcon data-icon="inline-start" />
+          Registrar movimiento
+        </DialogTrigger>
+      )}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Registrar movimiento</DialogTitle>
@@ -173,16 +186,27 @@ export function NewMovementDialog({
                       field.handleChange(event.target.valueAsNumber)
                     }
                   />
-                  <FieldDescription>
-                    Los ajustes pueden usar una cantidad negativa.
-                  </FieldDescription>
+                  <form.Subscribe selector={(state) => state.values.reason}>
+                    {(reason) => (
+                      <FieldDescription>
+                        {reason === "adjusted"
+                          ? "Usa un número negativo para restar existencias."
+                          : "Se suma a la existencia actual."}
+                      </FieldDescription>
+                    )}
+                  </form.Subscribe>
                 </Field>
               )}
             </form.Field>
             <form.Field name="note">
               {(field) => (
                 <Field>
-                  <FieldLabel htmlFor="movement-note">Nota</FieldLabel>
+                  <FieldLabel htmlFor="movement-note">
+                    Nota{" "}
+                    <span className="font-normal text-slate-600">
+                      (opcional)
+                    </span>
+                  </FieldLabel>
                   <Input
                     id="movement-note"
                     value={field.state.value}
@@ -191,15 +215,20 @@ export function NewMovementDialog({
                 </Field>
               )}
             </form.Field>
+          </FieldGroup>
+          <DialogFooter className="mt-6">
+            <DialogClose render={<Button variant="outline" />}>
+              Cancelar
+            </DialogClose>
             <form.Subscribe selector={(state) => state.isSubmitting}>
               {(isSubmitting) => (
                 <Button disabled={isSubmitting} type="submit">
-                  <ArrowDownToLineIcon data-icon="inline-start" />
+                  <CheckIcon data-icon="inline-start" />
                   {isSubmitting ? "Registrando…" : "Registrar"}
                 </Button>
               )}
             </form.Subscribe>
-          </FieldGroup>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

@@ -1,5 +1,12 @@
 import type { ShippingOffer } from "@patche/payments/shipping";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@patche/ui/components/dropdown-menu";
+import {
   Sheet,
   SheetClose,
   SheetContent,
@@ -8,6 +15,8 @@ import {
 } from "@patche/ui/components/sheet";
 import { Link } from "@tanstack/react-router";
 import {
+  ArrowRightIcon,
+  ChevronDownIcon,
   MenuIcon,
   SearchIcon,
   ShoppingBagIcon,
@@ -138,48 +147,68 @@ function MobileMenu({ categories }: { categories: StoreCategory[] }) {
   );
 }
 
-function CategoryNav({
-  categories,
-  className,
-  linkClassName,
-}: {
-  categories: StoreCategory[];
-  className: string;
-  linkClassName: string;
-}) {
-  const link = `relative flex items-center whitespace-nowrap transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full hover:text-slate-900 ${focusRing} ${linkClassName}`;
+function StoreMenu({ categories }: { categories: StoreCategory[] }) {
+  const itemClass =
+    "flex min-h-10 cursor-pointer items-center rounded-xl px-3 text-[0.95rem] font-medium text-slate-700 data-highlighted:bg-mint data-highlighted:text-brand-ink";
 
   return (
-    // Scrolls sideways instead of overlapping the search when the categories do not fit.
-    <nav
-      aria-label="Principal"
-      className={`[scrollbar-width:none] overflow-x-auto ${className}`}
-    >
-      <ul className="flex h-full items-center gap-4 text-sm font-medium text-slate-600 2xl:gap-6 2xl:text-[0.95rem]">
-        <li className="h-full">
-          <Link
-            activeOptions={{ exact: true, includeSearch: true }}
-            activeProps={{ className: "text-slate-900 after:bg-brand" }}
-            className={link}
-            search={{}}
-            to="/products"
-          >
-            Todo
-          </Link>
-        </li>
-        {categories.map((category) => (
-          <li className="h-full" key={category.slug}>
-            <Link
-              activeOptions={{ includeSearch: true }}
-              activeProps={{ className: "text-slate-900 after:bg-brand" }}
-              className={link}
-              search={{ category: category.slug }}
-              to="/products"
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger
+        className={`group flex h-10 items-center gap-1 rounded-full px-3 text-[0.95rem] font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 data-popup-open:bg-slate-100 data-popup-open:text-slate-900 ${focusRing}`}
+        openOnHover
+      >
+        Tienda
+        <ChevronDownIcon
+          aria-hidden
+          className="size-4 transition-transform group-data-popup-open:rotate-180 motion-reduce:transition-none"
+        />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        className="storefront font-body w-auto min-w-[26rem] rounded-2xl border border-slate-200/80 p-3 shadow-lg ring-0"
+        sideOffset={10}
+      >
+        <DropdownMenuGroup className="grid grid-cols-2 gap-x-2 gap-y-0.5">
+          {categories.map((category) => (
+            <DropdownMenuItem
+              className={itemClass}
+              key={category.slug}
+              render={
+                <Link search={{ category: category.slug }} to="/products" />
+              }
             >
               {category.name}
-            </Link>
-          </li>
-        ))}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
+        <DropdownMenuItem
+          className={`${itemClass} text-brand-ink mt-2 justify-between border-t border-slate-100 pt-2 font-semibold`}
+          render={<Link search={{}} to="/products" />}
+        >
+          Ver todo el catálogo
+          <ArrowRightIcon aria-hidden className="size-4" />
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function PrimaryNav({ categories }: { categories: StoreCategory[] }) {
+  return (
+    <nav aria-label="Principal" className="hidden lg:block">
+      <ul className="flex items-center gap-1">
+        <li>
+          <StoreMenu categories={categories} />
+        </li>
+        <li>
+          <Link
+            className={`flex h-10 items-center rounded-full px-3 text-[0.95rem] font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 ${focusRing}`}
+            search={{ sort: "newest" }}
+            to="/products"
+          >
+            Novedades
+          </Link>
+        </li>
       </ul>
     </nav>
   );
@@ -196,7 +225,7 @@ export function SiteHeader({
 }) {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur supports-backdrop-filter:bg-white/85">
-      <p className="bg-brand px-4 py-1.5 text-center text-xs font-medium text-slate-900">
+      <p className="bg-brand-ink px-4 py-2 text-center text-sm font-medium text-white">
         {shippingBannerText(shippingOffer)}{" "}
         <span className="hidden sm:inline">
           Tus descargas digitales quedan listas al pagar.
@@ -216,12 +245,8 @@ export function SiteHeader({
             width={466}
           />
         </Link>
-        <CategoryNav
-          categories={categories}
-          className="hidden h-full min-w-0 xl:block"
-          linkClassName="h-full"
-        />
-        <div className="ml-auto hidden w-56 shrink-0 lg:block xl:w-44 2xl:w-64">
+        <PrimaryNav categories={categories} />
+        <div className="ml-auto hidden w-64 shrink-0 lg:block xl:w-72">
           <SearchForm id="header-search" />
         </div>
         <div className="ml-auto flex items-center gap-1 lg:ml-0">
@@ -229,11 +254,6 @@ export function SiteHeader({
           <CartLink />
         </div>
       </div>
-      <CategoryNav
-        categories={categories}
-        className="mx-auto hidden h-11 w-full max-w-7xl border-t border-slate-100 px-8 lg:block xl:hidden"
-        linkClassName="h-11"
-      />
     </header>
   );
 }

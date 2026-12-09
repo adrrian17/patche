@@ -192,7 +192,7 @@ test("records stock movements and shows the low stock warning", async ({
   await expect(movementDialog).toBeHidden();
 
   const movementRow = page
-    .getByRole("table")
+    .getByRole("table", { name: "Movimientos recientes" })
     .getByRole("row")
     .filter({ hasText: variant });
 
@@ -201,9 +201,14 @@ test("records stock movements and shows the low stock warning", async ({
   await expect(movementRow).toContainText("+1");
 
   await page.goto("/admin");
-  const warningRow = page.getByRole("row").filter({ hasText: variant });
-  await expect(warningRow).toContainText("1");
-  await expect(warningRow).toContainText("3");
+
+  const warningRow = page
+    .getByRole("list", { name: "Stock que pide atención" })
+    .getByRole("listitem")
+    .filter({ hasText: variant });
+
+  await expect(warningRow).toContainText("Quedan 1");
+  await expect(warningRow).toContainText("mínimo 3");
   await testInfo.attach("low-stock-warning", {
     body: await page.screenshot({ fullPage: true }),
     contentType: "image/png",

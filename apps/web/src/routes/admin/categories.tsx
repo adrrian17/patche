@@ -1,12 +1,4 @@
 import { Button } from "@patche/ui/components/button";
-import { Card, CardContent } from "@patche/ui/components/card";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@patche/ui/components/empty";
 import { Input } from "@patche/ui/components/input";
 import {
   Table,
@@ -19,12 +11,19 @@ import {
 import { useForm } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { ListTreeIcon, SaveIcon, TagsIcon, Trash2Icon } from "lucide-react";
+import { SaveIcon, TagsIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { NewCategoryDialog } from "@/components/admin/new-category-dialog";
 import { AdminPageHeader } from "@/components/admin/page-header";
+import { AdminPanel } from "@/components/admin/panel";
+import {
+  AdminEmpty,
+  AdminError,
+  AdminLoading,
+} from "@/components/admin/query-state";
 import {
   deleteCategory,
   listCategories,
@@ -76,39 +75,64 @@ function CategoryRow({ item, queryClient }: CategoryRowProps) {
   }
 
   return (
-    <TableRow>
-      <TableCell>
-        <form.Field name="name">
-          {(field) => (
-            <Input
-              aria-label={`Nombre de ${item.name}`}
-              value={field.state.value}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-          )}
-        </form.Field>
+    <TableRow className="hover:bg-slate-50">
+      <TableCell className="w-full max-w-0">
+        <form
+          className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            form.handleSubmit();
+          }}
+        >
+          <form.Field name="name">
+            {(field) => (
+              <Input
+                aria-label={`Nombre de ${item.name}`}
+                className="border-slate-200! bg-white px-3 font-semibold text-slate-900 hover:border-slate-400! focus-visible:border-[var(--color-field)]! sm:max-w-xs"
+                value={field.state.value}
+                onChange={(event) => field.handleChange(event.target.value)}
+              />
+            )}
+          </form.Field>
+          <span className="truncate px-1 text-sm text-slate-600 sm:px-0">
+            /{item.slug}
+          </span>
+        </form>
       </TableCell>
-      <TableCell>
-        <span className="font-mono text-sm">/{item.slug}</span>
-      </TableCell>
-      <TableCell>
-        <div className="flex justify-end gap-1">
-          <Button
-            aria-label={`Guardar ${item.name}`}
-            onClick={() => form.handleSubmit()}
-            size="icon-sm"
-            variant="ghost"
+      <TableCell className="align-top sm:align-middle">
+        <div className="flex items-center justify-end gap-3">
+          <form.Subscribe
+            selector={(state) => state.values.name.trim() !== item.name}
           >
-            <SaveIcon />
-          </Button>
-          <Button
-            aria-label={`Eliminar ${item.name}`}
-            onClick={remove}
-            size="icon-sm"
-            variant="destructive"
+            {(isDirty) => (
+              <Button
+                aria-label={`Guardar ${item.name}`}
+                className={isDirty ? undefined : "invisible max-sm:hidden"}
+                onClick={() => form.handleSubmit()}
+                size="sm"
+              >
+                <SaveIcon data-icon="inline-start" />
+                Guardar
+              </Button>
+            )}
+          </form.Subscribe>
+          <ConfirmDialog
+            confirmLabel="Eliminar"
+            description="Sus productos quedarán sin categoría. No se puede deshacer."
+            onConfirm={remove}
+            pendingLabel="Eliminando…"
+            title={`¿Eliminar ${item.name}?`}
+            trigger={
+              <Button
+                aria-label={`Eliminar ${item.name}`}
+                className="text-slate-500 hover:bg-red-50 hover:text-red-700"
+                size="icon"
+                variant="ghost"
+              />
+            }
           >
             <Trash2Icon />
-          </Button>
+          </ConfirmDialog>
         </div>
       </TableCell>
     </TableRow>
@@ -125,72 +149,47 @@ function CategoriesPage() {
 
   return (
     <>
-      <AdminPageHeader
-        actions={<NewCategoryDialog />}
-        icon={ListTreeIcon}
-        title="Categorías"
-      />
-      <Card className="rounded-xl shadow-sm">
-        <CardContent>
-          {categories.isPending && (
-            <p className="text-muted-foreground text-sm">
-              Cargando categorías…
-            </p>
-          )}
-          {categories.isError && (
-            <div className="flex flex-col items-start gap-3">
-              <p className="text-destructive text-sm">
-                No se pudieron cargar las categorías.
-              </p>
-              <Button
-                onClick={async () => await categories.refetch()}
-                size="sm"
-                variant="outline"
-              >
-                Reintentar
-              </Button>
-            </div>
-          )}
-          {categories.isSuccess && categories.data.length > 0 && (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nombre</TableHead>
-                  <TableHead>Slug</TableHead>
-                  <TableHead>
-                    <span className="sr-only">Acciones</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {categories.data.map((item) => (
-                  <CategoryRow
-                    item={item}
-                    key={item.id}
-                    queryClient={queryClient}
-                  />
-                ))}
-              </TableBody>
-            </Table>
-          )}
-          {categories.isSuccess && categories.data.length === 0 && (
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia
-                  className="bg-primary/10 text-primary"
-                  variant="icon"
-                >
-                  <TagsIcon />
-                </EmptyMedia>
-                <EmptyTitle>Aún no hay categorías</EmptyTitle>
-                <EmptyDescription>
-                  Usa el botón de arriba para crear la primera.
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          )}
-        </CardContent>
-      </Card>
+      <AdminPageHeader actions={<NewCategoryDialog />} title="Categorías" />
+      <AdminPanel flush>
+        {categories.isPending && (
+          <AdminLoading label="Cargando categorías" rows={5} />
+        )}
+        {categories.isError && (
+          <AdminError
+            message="No se pudieron cargar las categorías."
+            onRetry={() => categories.refetch()}
+          />
+        )}
+        {categories.isSuccess && categories.data.length > 0 && (
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>Nombre y slug</TableHead>
+                <TableHead>
+                  <span className="sr-only">Acciones</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {categories.data.map((item) => (
+                <CategoryRow
+                  item={item}
+                  key={item.id}
+                  queryClient={queryClient}
+                />
+              ))}
+            </TableBody>
+          </Table>
+        )}
+        {categories.isSuccess && categories.data.length === 0 && (
+          <AdminEmpty
+            description="Usa Nueva categoría para crear la primera."
+            icon={TagsIcon}
+            headingLevel={2}
+            title="Aún no hay categorías"
+          />
+        )}
+      </AdminPanel>
     </>
   );
 }
